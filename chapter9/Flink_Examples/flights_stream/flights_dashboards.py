@@ -29,7 +29,10 @@ average altitude per hour, and those of the cruising flights (topic traffic-per-
 
 The input is the topic flights-positions, the position reports that the job FlightsWalk (in the
 directory walk) keeps, read by the table Positions, whose time attribute is the time of the
-report and whose watermark lags it by 30 seconds. The functions of MEOS are those of the module
+report and whose watermark lags it by 30 seconds. The watermark is emitted with each report
+(scan.watermark.emit.strategy on-event) rather than every 200 milliseconds of processing time,
+so that the reports a window drops as late, and thus every answer, depend only on the order of
+the topic and not on the speed of the job. The functions of MEOS are those of the module
 mobilitydb of MobilityFlink, loaded by LOAD MODULE: the jar of MobilityFlink, the jar of JMEOS and
 its dependencies are listed in the environment variable MOBILITYFLINK_JARS (separated by ';'),
 and JMEOS loads libmeos.so from the directory src of the working directory. The three queries
@@ -67,7 +70,8 @@ CREATE TABLE Positions (
   WATERMARK FOR PosTs AS PosTs - INTERVAL '30' SECOND
 ) WITH (
   {KAFKA}, 'topic' = 'flights-positions', 'properties.group.id' = 'flights-dashboards',
-  'scan.startup.mode' = 'earliest-offset', 'format' = 'json'
+  'scan.startup.mode' = 'earliest-offset', 'scan.watermark.emit.strategy' = 'on-event',
+  'format' = 'json'
   {", 'scan.bounded.mode' = 'latest-offset'" if BOUNDED else ""})
 """)
 

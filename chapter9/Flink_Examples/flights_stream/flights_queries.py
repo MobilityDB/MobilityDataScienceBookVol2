@@ -29,7 +29,8 @@ aircraft in the air over Europe at each instant of each hour (topic airborne-hou
 that each flight spends within 15 km of each holding fix of London Heathrow (topic holding).
 
 The input is the topic flights-positions written by the job FlightsWalk, read by the table
-Positions of flights_dashboards.py, whose environment this script shares: the module mobilitydb
+Positions of flights_dashboards.py, with its watermark emitted with each report, and whose
+environment this script shares: the module mobilitydb
 of MobilityFlink is loaded from the jars of MOBILITYFLINK_JARS, and JMEOS loads libmeos.so from
 the directory src of the working directory.
 
@@ -64,7 +65,8 @@ CREATE TABLE Positions (
   WATERMARK FOR PosTs AS PosTs - INTERVAL '30' SECOND
 ) WITH (
   {KAFKA}, 'topic' = 'flights-positions', 'properties.group.id' = 'flights-queries',
-  'scan.startup.mode' = 'earliest-offset', 'format' = 'json'
+  'scan.startup.mode' = 'earliest-offset', 'scan.watermark.emit.strategy' = 'on-event',
+  'format' = 'json'
   {", 'scan.bounded.mode' = 'latest-offset'" if BOUNDED else ""})
 """)
 

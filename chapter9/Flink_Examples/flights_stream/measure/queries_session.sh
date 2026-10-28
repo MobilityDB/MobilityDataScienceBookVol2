@@ -35,6 +35,9 @@
 # README of the chapter builds it. MEOS_LIB is the directory of the libmeos.so that MobilityFlink
 # built and PYTHON the Python with PyFlink and confluent-kafka (default: python3). The Kafka
 # broker runs in the Docker container flights-kafka on port 9092.
+# KAFKA_DATA, when set, is a directory of the host that holds the logs of the broker, in
+# its subdirectory flights-kafka, emptied at the start of the session; otherwise the logs stay
+# in the container.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 EX=$(cd "$HERE/.." && pwd)
@@ -53,8 +56,13 @@ trap 'docker rm -f flights-kafka >/dev/null 2>&1' EXIT
 
 echo "[$(date +%T)] start kafka"
 docker rm -f flights-kafka >/dev/null 2>&1
+KAFKA_VOLUME=
+if [ -n "${KAFKA_DATA:-}" ]; then
+  rm -rf "$KAFKA_DATA/flights-kafka" && mkdir -p "$KAFKA_DATA/flights-kafka"
+  KAFKA_VOLUME="-v $KAFKA_DATA/flights-kafka:/tmp/kraft-combined-logs"
+fi
 docker run -d --name flights-kafka -p 9092:9092 -e KAFKA_HEAP_OPTS="-Xmx1g -Xms1g" \
-  apache/kafka:3.9.1 >/dev/null
+  $KAFKA_VOLUME apache/kafka:3.9.1 >/dev/null
 until docker exec flights-kafka $KT/kafka-topics.sh --bootstrap-server localhost:9092 \
   --list >/dev/null 2>&1; do sleep 2; done
 for t in flights-states flights-positions flights-dropped hourly-trips brussels-arrivals airborne-hourly holding; do

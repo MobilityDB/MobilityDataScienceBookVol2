@@ -28,8 +28,12 @@
  * reachability rule of the flights tables of chapter 8, applied online to the state vectors that
  * replay_flights.py sends to the Kafka topic flights-states.
  *
- * The position rule is the deduplication of Flink SQL in the view Reports: the first state vector
- * of each pair of an aircraft and a report time. The reachability rule is the walk of the
+ * The position rule is the view Reports of Flink SQL: a state vector carries a new report when its
+ * report time differs from that of the previous state vector of the aircraft, which LAG reads
+ * over the event time; on the day of the book, this keeps the first state vector of each pair of
+ * an aircraft and a report time, as the flights tables do, with one row of state per aircraft and
+ * no time-to-live, so that the reports do not depend on the speed of the job. The reachability
+ * rule is the walk of the
  * reports of each aircraft, in the DataStream API: the stream of reports is partitioned by
  * aircraft, and a report is kept when the last kept report could reach it at 400 m/s along the
  * great circle, the distance being computed by MEOS on the spheroid, as PostGIS computes it for a
@@ -46,6 +50,10 @@
  *     dropped whole; the job decides it when the session of the aircraft closes, after it has
  *     emitted the positions of the aircraft, and writes the aircraft to the topic flights-dropped.
  * A session of an aircraft closes when the event time passes its last report by SESSION_GAP.
+ * The watermark of the topic flights-states is emitted with each state vector rather than every
+ * 200 milliseconds of processing time, so that a session closes at the same state vector in
+ * every run, and the kept reports and their order in flights-positions depend only on the order
+ * of flights-states.
  *
  * The kept reports are written to the topic flights-positions, with the time of the report as
  * Pts, in milliseconds since the epoch, and the attributes of the state vector that carries it.
@@ -69,7 +77,6 @@ import org.apache.flink.api.common.state.ValueStateDescriptor;
 import org.apache.flink.api.common.typeinfo.PrimitiveArrayTypeInfo;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.api.common.typeinfo.Types;
-import org.apache.flink.configuration.Configuration;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
@@ -77,7 +84,6 @@ import org.apache.flink.streaming.api.functions.KeyedProcessFunction;
 import org.apache.flink.table.api.StatementSet;
 import org.apache.flink.table.api.bridge.java.StreamTableEnvironment;
 import org.apache.flink.types.Row;
-import org.apache.flink.types.RowKind;
 import org.apache.flink.util.Collector;
 import org.apache.flink.util.OutputTag;
 import org.mobilitydb.meos.MeosOpsFreeGeo;
@@ -109,19 +115,11 @@ public class FlightsWalk {
 
     public static void main(String[] args) throws Exception {
         boolean bounded = args.length > 0 && args[0].equals("bounded");
-        Configuration conf = new Configuration();
-        // The deduplication keeps one value per pair of an aircraft and a report time, which
-        // RocksDB holds on disk rather than on the heap
-        conf.setString("state.backend.type", "rocksdb");
-        conf.setString("taskmanager.memory.managed.size", "256m");
-        StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment(conf);
+        StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         // One task walks the reports in the order in which they arrive
         env.setParallelism(1);
         StreamTableEnvironment tEnv = StreamTableEnvironment.create(env);
         tEnv.getConfig().set("table.local-time-zone", "UTC");
-        // The state of the deduplication must outlive the repetition of a report by its state
-        // vectors, at most 4,534.5 seconds of event time, which a replay shortens by its speed-up
-        tEnv.getConfig().set("table.exec.state.ttl", "10 min");
 
         // The table StateVectors and the view Reports are the listings of the section "From
         // State Vectors to Positions" of chapter 9
@@ -137,20 +135,21 @@ public class FlightsWalk {
               WATERMARK FOR EtTs AS EtTs - INTERVAL '10' SECOND
             ) WITH (
               %s, 'topic' = 'flights-states', 'properties.group.id' = 'flights-walk',
-              'scan.startup.mode' = 'earliest-offset', 'format' = 'json'%s)
+              'scan.startup.mode' = 'earliest-offset',
+              'scan.watermark.emit.strategy' = 'on-event', 'format' = 'json'%s)
             """.formatted(KAFKA, bounded ? ", 'scan.bounded.mode' = 'latest-offset'" : ""));
 
-        // The position rule: the first state vector of each report
+        // The position rule: the state vectors whose report differs from that of the previous one
         tEnv.executeSql("""
             CREATE TEMPORARY VIEW Reports AS
             SELECT ICAO24, PosTs, EtTs, Lon, Lat, GeoAltitude, VertRate, Velocity, CallSign
             FROM (
-              SELECT *, ROW_NUMBER() OVER (PARTITION BY ICAO24, LastPosUpdate
-                ORDER BY EtTs) AS Rn
+              SELECT *, LAG(LastPosUpdate) OVER (PARTITION BY ICAO24
+                ORDER BY EtTs) AS PrevPosUpdate
               FROM StateVectors
               WHERE Squawk IS NOT NULL AND Lat IS NOT NULL AND Lon IS NOT NULL AND
                 LastPosUpdate IS NOT NULL )
-            WHERE Rn = 1
+            WHERE PrevPosUpdate IS NULL OR LastPosUpdate <> PrevPosUpdate
             """);
 
         // The reachability rule: the walk of the reports of each aircraft
@@ -279,7 +278,6 @@ public class FlightsWalk {
         private transient ValueState<long[]> counts;
         /** The timer that closes the session */
         private transient ValueState<Long> timer;
-        private long updates;
 
         @Override
         public void open(OpenContext context) {
@@ -305,19 +303,7 @@ public class FlightsWalk {
         }
 
         @Override
-        public void close() {
-            System.out.println("FlightsWalk: " + updates
-                + " rows of the deduplication were updates");
-        }
-
-        @Override
         public void processElement(Row row, Context ctx, Collector<Row> out) throws Exception {
-            if (row.getKind() != RowKind.INSERT) {
-                // A later state vector of a report with an earlier event time: the walk has
-                // already decided the report from its first arrival
-                updates++;
-                return;
-            }
             Report report = new Report(row);
             Pointer gs = point(report.lon, report.lat);
             byte[] wkb = serialize(gs);

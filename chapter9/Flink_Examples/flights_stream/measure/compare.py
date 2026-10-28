@@ -110,7 +110,7 @@ con.execute(f"""COPY (
        ob AS (SELECT icao24, count(*) n FROM (SELECT * FROM b EXCEPT SELECT * FROM s) GROUP BY 1)
   SELECT coalesce(os.icao24, ob.icao24) AS icao24, coalesce(os.n, 0) AS only_stream,
     coalesce(ob.n, 0) AS only_baseline
-  FROM os FULL JOIN ob ON os.icao24 = ob.icao24 ORDER BY 2 + 3 DESC)
+  FROM os FULL JOIN ob ON os.icao24 = ob.icao24 ORDER BY only_stream + only_baseline DESC, icao24)
   TO '{OUT}/aircraft_differ.csv' (HEADER)""")
 res["aircraft_differ"] = q(f"SELECT count(*) FROM read_csv('{OUT}/aircraft_differ.csv')")
 dropped = dump("flights-dropped")

@@ -29,7 +29,8 @@ SPEED, as replay_trips.py does for the Citi Bike trips.
 The state vectors are those of the Parquet files that flights/fetch_data.sh downloads into
 data/flights/parquet/hour=<Unix time of the hour>/, one file per hour, of which the replay keeps
 the state vectors at every tenth second, the time step of the public CSV samples of the OpenSky
-Network, as the flights tables of chapter 8 do. DuckDB reads each hour, sorts it by time, and
+Network, as the flights tables of chapter 8 do. DuckDB reads each hour, sorts it by time and then by aircraft, a total order since an aircraft
+has one state vector per time, so that every replay sends the day in the same order, and
 writes each state vector as JSON, under the names the book gives the columns (ICAO24, CallSign,
 GeoAltitude): the column time of the files is sent as Et, since time is a reserved word of Flink
 SQL. The day has 69
@@ -63,7 +64,7 @@ SELECT time, to_json({
     'LastContact': lastContact})::VARCHAR
 FROM read_parquet(?)
 WHERE time % 10 = 0
-ORDER BY time
+ORDER BY time, icao24
 """
 
 producer = Producer({
