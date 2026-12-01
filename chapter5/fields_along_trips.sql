@@ -66,14 +66,23 @@ SELECT asText(rasterValue(tgeompoint 'SRID=25832;Point(600100 6400300)@2025-01-0
   Rast, 1, true, 'bilinear'))
 FROM Depth;
 
-\echo == Listing: the bilinear value along a moving trip is refused
--- ERROR: A bilinear value varies quadratically along a moving trajectory, which a
---   temporal float cannot state
-\set ON_ERROR_STOP 0
-SELECT rasterValue(tgeompoint '[SRID=25832;Point(600020 6400150)@2025-01-01 08:00,
-  SRID=25832;Point(600380 6400150)@2025-01-01 08:06]', Rast, 1, true, 'bilinear')
+\echo == Listing: the bilinear value along a trip running along the centers of a row
+/* [9@2025-01-01 08:00:00, 9@2025-01-01 08:00:30, 10@2025-01-01 08:02:10,
+   14@2025-01-01 08:05:30, 14@2025-01-01 08:06:00] */
+SELECT asText(rasterValue(tgeompoint '[SRID=25832;Point(600020 6400150)@2025-01-01 08:00,
+  SRID=25832;Point(600380 6400150)@2025-01-01 08:06]', Rast, 1, true, 'bilinear'))
 FROM Depth;
-\set ON_ERROR_STOP 1
+
+\echo == Listing: the bilinear value along an oblique trip, with its turning points
+/* [9@2025-01-01 08:00:00, 8.875@2025-01-01 08:01:00,
+   9.125@2025-01-01 08:03:00, 9@2025-01-01 08:04:00] */
+SELECT asText(rasterValue(tgeompoint '[SRID=25832;Point(600050 6400150)@2025-01-01 08:00,
+  SRID=25832;Point(600250 6400050)@2025-01-01 08:04]', Rast, 1, true, 'bilinear'))
+FROM Depth;
+
+\echo == Listing: the temporal product of two temporal floats
+-- [3@2001-01-01, 4@2001-01-02, 3@2001-01-03]
+SELECT asText(tfloat '[1@2001-01-01, 3@2001-01-03]' * tfloat '[3@2001-01-01, 1@2001-01-03]');
 
 \echo == Listing: a tiled raster read along every trip (number of vessels read)
 SELECT COUNT(*) AS Vessels FROM (

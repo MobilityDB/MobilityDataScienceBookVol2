@@ -24,8 +24,21 @@ SET
 -------------------------------
  {12.5@2025-01-01 08:00:00+00}
 
-== Listing: the bilinear value along a moving trip is refused
-psql:fields_along_trips.sql:50: ERROR:  A bilinear value varies quadratically along a moving trajectory, which a temporal float cannot state
+== Listing: the bilinear value along a trip running along the centers of a row
+                                                                astext                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------
+ [9@2025-01-01 08:00:00+00, 9@2025-01-01 08:00:30+00, 10@2025-01-01 08:02:10+00, 14@2025-01-01 08:05:30+00, 14@2025-01-01 08:06:00+00]
+
+== Listing: the bilinear value along an oblique trip, with its turning points
+                                                      astext                                                      
+------------------------------------------------------------------------------------------------------------------
+ [9@2025-01-01 08:00:00+00, 8.875@2025-01-01 08:01:00+00, 9.125@2025-01-01 08:03:00+00, 9@2025-01-01 08:04:00+00]
+
+== Listing: the temporal product of two temporal floats
+                                     astext                                     
+--------------------------------------------------------------------------------
+ [3@2001-01-01 00:00:00+00, 4@2001-01-02 00:00:00+00, 3@2001-01-03 00:00:00+00]
+
 == Listing: a tiled raster read along every trip (number of vessels read)
  vessels 
 ---------

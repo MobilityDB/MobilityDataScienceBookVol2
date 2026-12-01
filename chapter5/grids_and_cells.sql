@@ -67,10 +67,13 @@ SELECT s2RangeMin(c), s2RangeMax(c)
 FROM (SELECT geoToS2Cell(geography 'SRID=4326;Point(10.60 57.44)', 13) AS c) t;
 
 \echo == Listing: the H3 cells of resolution 7 of a trip
-/* [871f2420dffffff@08:00:00, 871f24272ffffff@08:02:07.801206,
-   871f24270ffffff@08:08:00.339359, 871f24271ffffff@08:13:56.99568,
-   871f24262ffffff@08:21:49.166915, 871f24244ffffff@08:21:55.446083,
-   871f24263ffffff@08:26:25.301364, 871f24263ffffff@08:30:00] */
+/* {[871f2420dffffff@08:00:00, 871f2420dffffff@08:02:07.800178],
+   (871f24272ffffff@08:02:07.800178, 871f24272ffffff@08:08:00.326486],
+   (871f24270ffffff@08:08:00.326486, 871f24270ffffff@08:13:56.994624],
+   (871f24271ffffff@08:13:56.994624, 871f24271ffffff@08:21:49.16672],
+   (871f24262ffffff@08:21:49.16672, 871f24262ffffff@08:21:55.454657],
+   (871f24244ffffff@08:21:55.454657, 871f24244ffffff@08:26:25.294325],
+   (871f24263ffffff@08:26:25.294325, 871f24263ffffff@08:30:00]} */
 SELECT th3index(tgeompoint '[SRID=4326;Point(10.56 57.43)@2025-01-01 08:00,
   SRID=4326;Point(10.70 57.47)@2025-01-01 08:30]', 7);
 
@@ -86,10 +89,10 @@ SELECT numValues(getValues(th3index(Trip, 8))) AS H3r8Crossed,
 FROM t;
 
 \echo == Listing: time spent in each cell (seven cells, 30 minutes in total)
-/* 871f2420dffffff | 00:02:07.801206
-   871f24272ffffff | 00:05:52.538153
+/* 871f2420dffffff | 00:02:07.800178
+   871f24272ffffff | 00:05:52.526308
    ...
-   871f24263ffffff | 00:03:34.698636 */
+   871f24263ffffff | 00:03:34.705675 */
 SELECT u.value AS Cell, duration(u.time) AS TimeInCell
 FROM unnest(th3index(tgeompoint '[SRID=4326;Point(10.56 57.43)@2025-01-01 08:00,
   SRID=4326;Point(10.70 57.47)@2025-01-01 08:30]', 7)) AS u

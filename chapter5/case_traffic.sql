@@ -49,12 +49,12 @@ SELECT Cell, Vessels,
 FROM CellTraffic
 ORDER BY VesselTime DESC
 LIMIT 3;
-\echo == cells crossed and vessel-hours (25990 | 38965)
+\echo == cells crossed and vessel-hours (25991 | 38965)
 SELECT COUNT(*) AS Cells, round(EXTRACT(EPOCH FROM SUM(VesselTime)) / 3600) AS VesselHours
 FROM CellTraffic;
 
 \echo == Query: vessel-hours of resolution 5 computed from the trips and rolled up from resolution 7
--- 1238 | 35 | 437 | 1137 | 38965 | 38965
+-- 1238 | 35 | 438 | 1137 | 38965 | 38965
 DROP TABLE IF EXISTS CellTraffic5;
 CREATE TABLE CellTraffic5 AS
 SELECT u.value AS Cell, COUNT(DISTINCT s.MMSI) AS Vessels,
@@ -101,9 +101,9 @@ SELECT round(100 * ST_Area(ST_Intersection(cellToBoundary(h3index '871f26d1bffff
 /* MeanDepth | Cells | VesselHours
    < 10 m    |   918 |       13415
    10-20 m   |  2293 |        3736
-   20-50 m   |  8012 |        4278
+   20-50 m   |  8013 |        4278
    >= 50 m   |  3503 |        2131
-   no depth  | 11264 |       15404 */
+   no depth  | 11264 |       15405 */
 DROP TABLE IF EXISTS CellZones, CellDepth;
 CREATE TABLE CellZones AS
 SELECT Cell, ST_Transform(cellToBoundary(Cell), 25832) AS Geom
