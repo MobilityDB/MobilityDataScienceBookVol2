@@ -110,7 +110,7 @@ public class BerlinmodSimplifiedTripRecord extends TripRecord{
 	}
 
 	public String getTripAsString() {
-		return temporal_out(trip, 15);	
+		return tspatial_as_ewkt(trip, 15);	
 	}
 
 

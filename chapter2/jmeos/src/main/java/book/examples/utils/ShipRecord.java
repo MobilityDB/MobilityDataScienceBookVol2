@@ -31,7 +31,7 @@ import static functions.GeneratedFunctions.tpointinst_make;
 import static functions.GeneratedFunctions.tsequence_make;
 import static functions.GeneratedFunctions.temporal_simplify_dp;
 import static functions.GeneratedFunctions.temporal_out;
-import static functions.GeneratedFunctions.temporal_out;
+import static functions.GeneratedFunctions.tspatial_as_ewkt;
 import java.util.ArrayList;
 import jnr.ffi.Memory;
 import jnr.ffi.Pointer;
@@ -100,7 +100,7 @@ public class ShipRecord {
     }
     
     public String getTripAsString() {
-    	return temporal_out(trip, 15);
+    	return tspatial_as_ewkt(trip, 15);
     }
     
 

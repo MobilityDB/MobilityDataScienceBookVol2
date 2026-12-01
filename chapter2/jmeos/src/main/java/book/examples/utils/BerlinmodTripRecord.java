@@ -145,7 +145,7 @@ public class BerlinmodTripRecord extends TripRecord{
 
 
 	public String getTripAsString() {
-		return temporal_out(trip, 15);	}
+		return tspatial_as_ewkt(trip, 15);	}
 
 
 	public Pointer getTrip() {
@@ -180,7 +180,7 @@ public class BerlinmodTripRecord extends TripRecord{
 
               
 	            // Get instant as string: "SRID=3857;POINT(x y)@timestamp"
-	            String instStr = temporal_out(instPtr, 6);
+	            String instStr = tspatial_as_ewkt(instPtr, 6);
 	
 	            // Split by @ to separate geometry from timestamp: geom@timestamp
 	            String[] split= instStr.split("@");  
