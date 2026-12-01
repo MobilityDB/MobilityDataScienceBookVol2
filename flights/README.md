@@ -61,7 +61,7 @@ On the cluster of the chapter the notebook takes about 15 minutes, and prints:
 | Aircraft | 29,395 |
 | Position reports | 27,812,444 |
 | Position reports kept by the walk | 27,226,708, of 29,182 aircraft |
-| Instants of the trajectories | 27,194,486 |
+| Instants of the trajectories | 27,195,483 |
 | Flights | 68,371, of 29,252 aircraft |
 | Call signs | 65,007, the empty one of 219 flights included |
 
