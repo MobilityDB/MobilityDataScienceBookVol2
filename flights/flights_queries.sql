@@ -65,6 +65,12 @@ WHERE atGeometry(atTime(Flight, Period), Env) IS NOT NULL;
 SELECT COUNT(*) AS Flights, COUNT(DISTINCT ICAO24) AS Aircraft,
   round((SUM(length(Trip)) / 1000)::numeric, 3) AS Km
 FROM MorningFlights;
+-- The flights that reach west of longitude 15 degrees W, over the Atlantic Ocean, and those of
+-- them that fly eastward, their last position east of their first
+SELECT COUNT(*) AS Atlantic,
+  COUNT(*) FILTER (WHERE ST_X(endValue(Trip)) > ST_X(startValue(Trip))) AS Eastward
+FROM (SELECT transform(Trip, 4326) AS Trip FROM MorningFlights) AS m
+WHERE xMin(Trip::stbox) < -15;
 \copy (SELECT ICAO24, CallSign, length(Trip) AS Length FROM MorningFlights ORDER BY 1, 2) TO 'out/flights_queries_q1.csv' CSV HEADER
 
 -------------------------------------------------------------------------------
@@ -82,6 +88,21 @@ WHERE ST_Intersects(startValue(Flight), Env);
 SELECT COUNT(*) AS Flights, COUNT(DISTINCT ICAO24) AS Aircraft,
   round(SUM(Km)::numeric, 3) AS Km
 FROM BrusselsDepartures;
+-- The median distance of the flights, the longest flight and the destinations outside the map
+-- of the figure (longitude -35.6 to 44.8, latitude 27 to 70.2), and the flights ending in
+-- Brussels
+SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY Km)::numeric, 1) AS MedianKm
+FROM BrusselsDepartures;
+SELECT CallSign, round(Km::numeric, 1) AS Km, round(ST_X(Destination::geometry)::numeric, 2) AS Lon,
+  round(ST_Y(Destination::geometry)::numeric, 2) AS Lat
+FROM BrusselsDepartures
+WHERE Km = (SELECT MAX(Km) FROM BrusselsDepartures)
+  OR NOT ST_Intersects(Destination::geometry, ST_MakeEnvelope(-35.6, 27, 44.8, 70.2, 4326))
+ORDER BY Km DESC;
+SELECT CallSign, round(Km::numeric, 1) AS Km
+FROM BrusselsDepartures
+WHERE ST_Intersects(Destination::geometry, ST_MakeEnvelope(4.25, 50.75, 4.60, 50.95, 4326))
+ORDER BY CallSign;
 \copy (SELECT ICAO24, CallSign, Km, ST_AsText(Destination) AS Destination FROM BrusselsDepartures ORDER BY 1, 2) TO 'out/flights_queries_q2.csv' CSV HEADER
 
 -------------------------------------------------------------------------------
@@ -100,6 +121,9 @@ SELECT COUNT(*) AS Countries, SUM(Flights) AS Flights, round(SUM(Km)::numeric, 3
 FROM CountryTraffic;
 SELECT Name, Flights, round(Km::numeric, 3) AS Km
 FROM CountryTraffic ORDER BY Km DESC LIMIT 10;
+-- The countries of the table and the country flown over the least
+SELECT COUNT(*) AS Countries FROM Countries;
+SELECT Name, Flights, round(Km::numeric, 1) AS Km FROM CountryTraffic ORDER BY Km LIMIT 1;
 \copy (SELECT Name, Flights, Km FROM CountryTraffic ORDER BY Name) TO 'out/flights_queries_q3.csv' CSV HEADER
 
 -------------------------------------------------------------------------------
@@ -120,6 +144,11 @@ SELECT tCount(Trip) FROM Flying WHERE Trip IS NOT NULL;
 SELECT numInstants(Aircraft) AS Instants, maxValue(Aircraft) AS Peak,
   startTimestamp(atValue(Aircraft, maxValue(Aircraft))) AS PeakTime,
   round(twAvg(Aircraft)::numeric, 3) AS Average
+FROM AirborneCount;
+-- The most aircraft over Europe before 4 o'clock, and the periods during which more than 5,000
+-- aircraft fly over it
+SELECT maxValue(atTime(Aircraft, tstzspan '[2026-03-01 00:00:00+00, 2026-03-01 04:00:00+00)'))
+  AS Before4, getTime(atSpan(Aircraft, intspan '[5001, 100000]')) AS Above5000
 FROM AirborneCount;
 \copy (SELECT h AS Hour, valueAtTimestamp(Aircraft, h) AS Aircraft FROM AirborneCount, generate_series(timestamptz '2026-03-01 00:00:00+00', timestamptz '2026-03-01 23:00:00+00', interval '1 hour') AS h ORDER BY h) TO 'out/flights_queries_q4.csv' CSV HEADER
 
