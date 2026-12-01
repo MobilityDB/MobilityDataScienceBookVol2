@@ -28,8 +28,9 @@
 #
 # It activates BOOK_ENV/venv, the Python of every chapter but 9, and sets PYTHON and STREAMLIT to
 # those of BOOK_ENV/venv-flink, which the scripts of chapter 9 run, MEOS_LIB and LD_LIBRARY_PATH
-# to the directory of the libmeos.so that the chain of MobilityFlink built (ahead of any other
-# libmeos.so of the system), the browsers of Playwright and the Maven repository.
+# to the directory of the libmeos.so that tools/book_env/ecosystem.sh built from MobilityDB
+# master (ahead of any other libmeos.so of the system), the browsers of Playwright and the Maven
+# repository.
 BOOK_ENV=${BOOK_ENV:-/mnt/bookdb/env}
 export BOOK_ENV
 export PLAYWRIGHT_BROWSERS_PATH=$BOOK_ENV/ms-playwright
@@ -37,7 +38,7 @@ case " ${MAVEN_OPTS:-} " in
   *" -Dmaven.repo.local="*) ;;
   *) export MAVEN_OPTS="-Dmaven.repo.local=$BOOK_ENV/m2${MAVEN_OPTS:+ $MAVEN_OPTS}" ;;
 esac
-export MEOS_LIB=$BOOK_ENV/meos-chain/prefix/lib
+export MEOS_LIB=${SRC:-$HOME/src}/ecosystem/meos-chain/prefix/lib
 case ":${LD_LIBRARY_PATH:-}:" in
   *":$MEOS_LIB:"*) ;;
   *) export LD_LIBRARY_PATH=$MEOS_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ;;

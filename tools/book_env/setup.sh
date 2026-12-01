@@ -24,8 +24,8 @@
 
 # Build the environment that runs the examples and draws the figures of the book, under BOOK_ENV
 # (default: /mnt/bookdb/env). Each step builds what is missing and leaves the rest as it is, so the
-# script may be run again at any time; REFRESH=1 rebuilds the chain of chapter 9 from the latest
-# MobilityDB master.
+# script may be run again at any time; REFRESH=1 rebuilds MobilityDB, MEOS and the bindings from
+# the latest default branches.
 #
 #   bash tools/book_env/setup.sh
 #   . tools/book_env/env.sh
@@ -40,10 +40,10 @@
 # - BOOK_ENV/venv-flink, the packages of chapter 9, with the Kafka SQL connector of Flink in the
 #   directory lib of PyFlink.
 #
-# Both use the Chromium of Playwright in BOOK_ENV/ms-playwright. The chain of chapter 9 clones
-# MobilityFlink into BOOK_ENV/src/MobilityFlink, builds libmeos.so from MobilityDB master and
-# the jar of JMEOS with tools/refresh-from-master.sh of MobilityFlink into BOOK_ENV/meos-chain,
-# installs MobilityFlink in the Maven repository BOOK_ENV/m2, and builds the walk of chapter 9.
+# Both use the Chromium of Playwright in BOOK_ENV/ms-playwright. tools/book_env/ecosystem.sh
+# builds MobilityDB, MEOS and the bindings the chapters use (PyMEOS-CFFI and PyMEOS into
+# BOOK_ENV/venv, JMEOS, MobilitySpark and MobilityFlink into the Maven repository BOOK_ENV/m2,
+# MobilityDuck into ~/.duckdb/extensions), and the walk of chapter 9 is built against them.
 # BOOK_ENV/run/chapter9 is the directory from which the scripts of chapter 9 run: data links to
 # BOOK_DATA (default: the directory data of this repository) and src to the directory of the
 # libmeos.so of the chain.
@@ -108,21 +108,9 @@ echo "== Playwright Chromium in $PLAYWRIGHT_BROWSERS_PATH"
 "$BOOK_ENV/venv/bin/playwright" install chromium
 "$BOOK_ENV/venv-flink/bin/playwright" install chromium
 
-echo "== the chain of chapter 9: libmeos, JMEOS, MobilityFlink"
-MF=$BOOK_ENV/src/MobilityFlink
-CHAIN=$BOOK_ENV/meos-chain
-if [ "${REFRESH:-0}" = 1 ] || [ ! -f "$CHAIN/.installed" ]; then
-  rm -f "$CHAIN/.installed"
-  if [ -d "$MF/.git" ]; then
-    git -C "$MF" fetch -q https://github.com/MobilityDB/MobilityFlink main
-    git -C "$MF" reset -q --hard FETCH_HEAD
-  else
-    mkdir -p "$BOOK_ENV/src"
-    git clone -q https://github.com/MobilityDB/MobilityFlink "$MF"
-  fi
-  WORK_DIR=$CHAIN "$MF/tools/refresh-from-master.sh"
-  (cd "$MF" && mvn -B -q -Dmeos.lib.dir="$MEOS_LIB" -DskipTests install)
-  touch "$CHAIN/.installed"
+echo "== MobilityDB, MEOS and the bindings"
+if [ "${REFRESH:-0}" = 1 ] || [ ! -f "$MEOS_LIB/libmeos.so" ]; then
+  bash "$REPO/tools/book_env/ecosystem.sh"
 fi
 
 echo "== the walk of chapter 9"
