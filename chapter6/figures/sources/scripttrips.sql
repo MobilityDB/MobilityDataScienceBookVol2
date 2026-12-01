@@ -23,13 +23,13 @@
  *
  *****************************************************************************/
 
-SELECT tripId, atValues(trip, text '[Street, Quai Voltaire]') as traj
+SELECT tripId, atValue(trip, text '[Street, Quai Voltaire]') as traj
 FROM  Tripsparis1
-WHERE atValues(trip, text '[Street, Quai Voltaire]') is not null
+WHERE atValue(trip, text '[Street, Quai Voltaire]') is not null
 
-SELECT tripId, (atValues(trip, text '[Street, Av. des Champs-Elyses]'))::tstzspan
+SELECT tripId, (atValue(trip, text '[Street, Av. des Champs-Elyses]'))::tstzspan
 FROM  TripsParis1
-WHERE atValues(trip, text '[Street, Av. des Champs-Elyses]') is not null 
+WHERE atValue(trip, text '[Street, Av. des Champs-Elyses]') is not null 
 
 select * from tripsParis1
 CREATE TABLE tripsParis1 (tripid int, trip ttext);
