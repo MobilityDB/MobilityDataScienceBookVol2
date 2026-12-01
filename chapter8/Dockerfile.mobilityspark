@@ -18,7 +18,7 @@ RUN apt-get update && \
     add-apt-repository ppa:deadsnakes/ppa && \
     apt-get update && apt-get install -y --no-install-recommends \
     python3.11 python3.11-venv python3.11-dev \
-    curl wget git cmake  libgeos-dev libproj-dev libjson-c-dev libgsl-dev libh3-dev libgdal-dev  unzip bash ca-certificates build-essential \
+    curl wget git cmake  libgeos-dev libproj-dev libjson-c-dev libgsl-dev libgdal-dev  unzip bash ca-certificates build-essential \
     openssh-client openssh-server && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
@@ -103,6 +103,9 @@ RUN set -e; fetch() { mkdir -p "$3" && cd "$3" && git init -q && \
     fetch JMEOS ${JMEOS_REF} /opt/JMEOS; \
     fetch MEOS-API ${MEOS_API_REF} /opt/MEOS-API; \
     fetch MobilitySpark ${MOBILITYSPARK_REF} /opt/MobilitySpark
+
+# The H3 release MobilityDB requires, built from its tag by the script of MobilityDB, as its CI does
+RUN bash /usr/local/src/MobilityDB/.github/scripts/install-h3.sh /usr/local && ldconfig
 
 # =========================================================
 # MEOS
