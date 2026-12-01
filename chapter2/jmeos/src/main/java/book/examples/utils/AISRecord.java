@@ -48,7 +48,7 @@ public class AISRecord {
 		AISRecord auxi = new AISRecord();
 		
 		try {
-			auxi.t = pg_timestamptz_in(aLine[colsPoistions.get(0)], -1);
+			auxi.t = timestamptz_in(aLine[colsPoistions.get(0)], -1);
 			auxi.MMSI= Long.valueOf(aLine[colsPoistions.get(1)]);
 			auxi.latitude= Double.valueOf(aLine[colsPoistions.get(2)]);
 			auxi.longitude= Double.valueOf(aLine[colsPoistions.get(3)]);

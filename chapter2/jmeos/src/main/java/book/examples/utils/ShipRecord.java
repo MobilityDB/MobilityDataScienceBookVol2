@@ -30,8 +30,8 @@ import static functions.GeneratedFunctions.tfloatinst_make;
 import static functions.GeneratedFunctions.tpointinst_make;
 import static functions.GeneratedFunctions.tsequence_make;
 import static functions.GeneratedFunctions.temporal_simplify_dp;
-import static functions.GeneratedFunctions.tspatial_out;
-import static functions.GeneratedFunctions.tfloat_out;
+import static functions.GeneratedFunctions.temporal_out;
+import static functions.GeneratedFunctions.temporal_out;
 import java.util.ArrayList;
 import jnr.ffi.Memory;
 import jnr.ffi.Pointer;
@@ -100,7 +100,7 @@ public class ShipRecord {
     }
     
     public String getTripAsString() {
-    	return tspatial_out(trip, 15);
+    	return temporal_out(trip, 15);
     }
     
 
@@ -114,7 +114,7 @@ public class ShipRecord {
     }
     
     public String getSOGAsString() {
-    	return  tfloat_out(SOG, 15);
+    	return  temporal_out(SOG, 15);
     }
     
     public long getMMSI() {

@@ -60,8 +60,8 @@ public class BerlinmodSimplifiedTripRecord extends TripRecord{
 		try {
 			auxi.tripId= Integer.valueOf(aLine[colsPoistions.get(0)]);
 			auxi.vehicleId= Integer.valueOf(aLine[colsPoistions.get(1)]);
-			auxi.startDate = pg_timestamptz_in(aLine[colsPoistions.get(2)], -1);
-			auxi.startDateNoTime= pg_date_in(aLine[colsPoistions.get(2)]);
+			auxi.startDate = timestamptz_in(aLine[colsPoistions.get(2)], -1);
+			auxi.startDateNoTime= date_in(aLine[colsPoistions.get(2)]);
 			auxi.seqNo= Integer.valueOf(aLine[colsPoistions.get(3)]);
 			auxi.trip = temporal_from_hexwkb(aLine[colsPoistions.get(4)]);
 			
@@ -101,7 +101,7 @@ public class BerlinmodSimplifiedTripRecord extends TripRecord{
 	}
 	
 	public String getDateNoTimeAsString() {
-		return pg_date_out(startDateNoTime);
+		return date_out(startDateNoTime);
 	}
 	
 
@@ -110,7 +110,7 @@ public class BerlinmodSimplifiedTripRecord extends TripRecord{
 	}
 
 	public String getTripAsString() {
-		return tspatial_out(trip, 15);	
+		return temporal_out(trip, 15);	
 	}
 
 

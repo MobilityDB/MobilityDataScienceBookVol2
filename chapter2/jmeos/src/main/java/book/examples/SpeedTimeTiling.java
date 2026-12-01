@@ -60,7 +60,7 @@ public class SpeedTimeTiling {
 		System.out.println(tbox_out(speedTimeExtent, 6));
 
 		float speedBinSize = 10.0f;
-		Pointer temporalBinSize = pg_interval_in(binSize, -1);
+		Pointer temporalBinSize = interval_in(binSize, -1);
 		double speedOrigin = 0.0;
 		OffsetDateTime startingTimestamp = GeneratedFunctions.tstzspan_lower(temporalExtent);
 		int pgDate = GeneratedFunctions.timestamptz_to_date(startingTimestamp);

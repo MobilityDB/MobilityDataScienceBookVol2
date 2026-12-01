@@ -58,7 +58,7 @@ public class JMEOS08b {
 			if (tilePointer.getCount() > 0)
 				System.out.printf("Tile: %d, %s, Count: %d, Duration: %s%n",
 						tilePointer.getId(), tboxStr, tilePointer.getCount(),
-						pg_interval_out(tilePointer.getDuration()));
+						interval_out(tilePointer.getDuration()));
 			else
 				System.out.printf("Tile: %d, %s, Count: 0%n", tilePointer.getId(), tboxStr);
 		}

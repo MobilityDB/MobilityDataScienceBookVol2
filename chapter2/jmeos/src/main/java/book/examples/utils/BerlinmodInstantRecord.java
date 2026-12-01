@@ -68,7 +68,7 @@ public class BerlinmodInstantRecord extends InstantRecord {
 			auxi.vehicleId= Integer.valueOf(aLine[colPositions.get(1)]);
 			auxi.seqNo= Integer.valueOf(aLine[colPositions.get(2)]);
 			auxi.geom = aLine[colPositions.get(3)];
-			auxi.t= pg_timestamptz_in(aLine[colPositions.get(4)], -1);
+			auxi.t= timestamptz_in(aLine[colPositions.get(4)], -1);
 			
 			return auxi;
 		}
@@ -121,7 +121,7 @@ public class BerlinmodInstantRecord extends InstantRecord {
 	
 
 	public String getTimeStr() {
-		return pg_timestamptz_out(t);
+		return timestamptz_out(t);
 	}
 
 

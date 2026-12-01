@@ -66,8 +66,8 @@ public class JMEOS07 {
          Pointer state = null;   // TCount
          
          // Use this starting time and an hour granularity 
-         OffsetDateTime origin = pg_timestamptz_in("2020-06-01", -1);
-         Pointer interval = pg_interval_in("1 hour", -1);
+         OffsetDateTime origin = timestamptz_in("2020-06-01", -1);
+         Pointer interval = interval_in("1 hour", -1);
          
      
          
@@ -122,7 +122,7 @@ public class JMEOS07 {
                 // Print each sequence
                 for (int i = 0; i < seqCount; i++) {
                     Pointer seqPtr = tcountSeqs.getPointer(i * Long.BYTES);
-                    String seqStr = tint_out(seqPtr);
+                    String seqStr = temporal_out(seqPtr, 0);
                     System.out.println(seqStr);
                 }
             }

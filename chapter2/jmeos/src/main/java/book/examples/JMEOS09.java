@@ -105,7 +105,7 @@ public class JMEOS09 {
 				System.out.printf(
 						"Tile: %d, Box: %s, Count: %d, Duration: %s, Distance (Km): %.3f%n",
 						tilePointer.getId(), tboxStr, tilePointer.getCount(),
-						pg_interval_out(tilePointer.getDuration()),
+						interval_out(tilePointer.getDuration()),
 						tilePointer.getDistance() / 1000);
 			else
 				System.out.printf("Tile: %d, Box: %s, Count: %d%n",

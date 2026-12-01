@@ -76,7 +76,7 @@ public class JMEOS08 {
 
 		// bin sizes
 		float speedBinSize = 10.0f;
-		Pointer temporalBinSize = pg_interval_in("1 day", -1);
+		Pointer temporalBinSize = interval_in("1 day", -1);
 		// origins
 		double speedOrigin = 0.0;
 		OffsetDateTime startingTimestamp = GeneratedFunctions.tstzspan_lower(temporalExtent);
@@ -125,7 +125,7 @@ public class JMEOS08 {
 			if (tilePointer.getCount() > 0)
 				System.out.printf("Tile: %d, Box: %s, Count: %d, Duration: %s%n",
 						tilePointer.getId(), tboxStr, tilePointer.getCount(),
-						pg_interval_out(tilePointer.getDuration()));
+						interval_out(tilePointer.getDuration()));
 			else
 				System.out.printf("Tile: %d, Box: %s, Count: %d%n",
 						tilePointer.getId(), tboxStr, tilePointer.getCount());

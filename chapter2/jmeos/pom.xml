@@ -113,7 +113,6 @@
     <configuration>
         <excludes>
             <exclude>**/JMEOS05_pervehicle.java</exclude>
-            <exclude>**/JMEOS08.java</exclude>
             <exclude>**/PGDBStoreBerlinmodddd.java</exclude>
              
             <exclude>examples/**</exclude>

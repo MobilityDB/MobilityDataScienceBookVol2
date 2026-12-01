@@ -66,11 +66,11 @@ public class JMEOS10 {
 		}
 
 		Pointer sOrigin = geom_in("SRID=3857;Point(0 0)", -1);
-		Pointer duration = pg_interval_in("1 day", -1);
+		Pointer duration = interval_in("1 day", -1);
 		Runtime runtime = Runtime.getSystemRuntime();
 		Pointer tilesQtyPtr = Memory.allocate(runtime, Integer.BYTES);
 		Pointer tiles = stbox_space_time_tiles(extent, 5000.0, 5000.0, 0.0,
-				duration, sOrigin, pg_timestamptz_in("2020-06-01", -1), true, tilesQtyPtr);
+				duration, sOrigin, timestamptz_in("2020-06-01", -1), true, tilesQtyPtr);
 		int tilesQty = tilesQtyPtr.getInt(0);
 		System.out.printf("Created %d spatiotemporal tiles%n", tilesQty);
 

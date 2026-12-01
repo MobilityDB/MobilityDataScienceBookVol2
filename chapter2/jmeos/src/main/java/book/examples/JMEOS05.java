@@ -32,7 +32,7 @@ import jnr.ffi.Pointer;
 
 import static functions.GeneratedFunctions.tgeo_at_geom;
 import static functions.GeneratedFunctions.tpoint_length;
-import static functions.GeneratedFunctions.tpoint_minus_geom;
+import static functions.GeneratedFunctions.tgeo_minus_geom;
 import java.util.ArrayList;
 import java.util.List;
 import book.examples.utils.BerlinmodTripRecord;
@@ -106,7 +106,7 @@ public class JMEOS05 {
                  }
                  
                  // Compute distance outside Brussels region
-            	Pointer minusGeom = tpoint_minus_geom(tripRec.getTrip(), brusselsRegion.getGeom());
+            	Pointer minusGeom = tgeo_minus_geom(tripRec.getTrip(), brusselsRegion.getGeom());
 
             	if (minusGeom != null) {
                    totalOutside += tpoint_length(minusGeom, true) / 1000.0;

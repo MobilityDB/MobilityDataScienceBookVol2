@@ -98,8 +98,8 @@ public class BerlinmodTripRecord extends TripRecord{
 		try {
 			auxi.tripId= Integer.valueOf(aLine[colsPoistions.get(0)]);
 			auxi.vehicleId= Integer.valueOf(aLine[colsPoistions.get(1)]);
-			auxi.startDate = pg_timestamptz_in(aLine[colsPoistions.get(2)], -1);
-			auxi.startDateNoTime= pg_date_in(aLine[colsPoistions.get(2)]);
+			auxi.startDate = timestamptz_in(aLine[colsPoistions.get(2)], -1);
+			auxi.startDateNoTime= date_in(aLine[colsPoistions.get(2)]);
 			auxi.seqNo= Integer.valueOf(aLine[colsPoistions.get(3)]);
 			auxi.trip = temporal_from_hexwkb(aLine[colsPoistions.get(4)]);
 			
@@ -135,7 +135,7 @@ public class BerlinmodTripRecord extends TripRecord{
 	}
 	
 	public String getDateNoTimeAsString() {
-		return pg_date_out(startDateNoTime);
+		return date_out(startDateNoTime);
 	}
 	
 	public int  getSeqNo() {
@@ -145,7 +145,7 @@ public class BerlinmodTripRecord extends TripRecord{
 
 
 	public String getTripAsString() {
-		return tspatial_out(trip, 15);	}
+		return temporal_out(trip, 15);	}
 
 
 	public Pointer getTrip() {
@@ -180,7 +180,7 @@ public class BerlinmodTripRecord extends TripRecord{
 
               
 	            // Get instant as string: "SRID=3857;POINT(x y)@timestamp"
-	            String instStr = tspatial_out(instPtr, 6);
+	            String instStr = temporal_out(instPtr, 6);
 	
 	            // Split by @ to separate geometry from timestamp: geom@timestamp
 	            String[] split= instStr.split("@");  
@@ -191,7 +191,7 @@ public class BerlinmodTripRecord extends TripRecord{
             
 	            // build an instant builder
 	            BerlinmodInstantRecord aRec = BerlinmodInstantRecord.builder(getId(),getVehicleId(),
-	            		pg_timestamptz_in(split[1], -1), getSeqNo(), split[0] );
+	            		timestamptz_in(split[1], -1), getSeqNo(), split[0] );
        		
 	            treeSet.add(aRec);
             } 
