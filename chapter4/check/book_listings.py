@@ -26,8 +26,8 @@
 """Run the SQL listings of the type sections of chapter4.tex and compare each
 answer with the result the book prints under it.
 
-The type sections run from Sect. Rigid Moving Objects up to Sect. Temporal
-Distance between Rigid Geometries. Statements that read a table of the case
+The type sections run from Sect. Rigid Moving Objects up to the first use case
+section. Statements that read a table of the case
 studies are skipped: the scripts of the case studies reproduce them.
 
 Two phases around a psql run: `extract` writes the statements, each after an
@@ -53,7 +53,7 @@ def statements(tex):
     """Return the (section, sql, book result) of every listing statement, in order"""
     src = open(tex, encoding="utf-8").read()
     i = src.index("\\section{Rigid Moving Objects}")
-    j = src.index("\\section{Temporal Distance between Rigid Geometries}")
+    j = src.index("\\section{Use Case:", i)
     body = src[i:j]
     # a red heading is \texorpdfstring{\textcolor{red}{T}}{T}: its plain form is the last group
     heads = [(m.start(), re.sub(r"^\\texorpdfstring\{.*\}\{([^{}]*)\}$", r"\1", m.group(1)))
