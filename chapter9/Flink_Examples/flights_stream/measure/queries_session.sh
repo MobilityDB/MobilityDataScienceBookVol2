@@ -80,13 +80,17 @@ echo "[$(date +%T)] replay rc=$rc seconds=$(( $(date +%s) - s ))"; tail -2 "$OUT
 echo "[$(date +%T)] walk bounded"
 s=$(date +%s)
 java -Xmx1200m $JAVA_OPENS -cp "$WALKCP" flights.FlightsWalk bounded > "$OUT/walk.log" 2>&1
-echo "[$(date +%T)] walk rc=$? seconds=$(( $(date +%s) - s ))"
+rc=$?
+echo "[$(date +%T)] walk rc=$rc seconds=$(( $(date +%s) - s ))"
 grep -v '^Running on\|library path\|Loading library' "$OUT/walk.log" | tail -5
+[ $rc -eq 0 ] || exit 1
 
 echo "[$(date +%T)] queries bounded"
 s=$(date +%s)
 $PY $QUERIES bounded > "$OUT/queries.log" 2>&1
-echo "[$(date +%T)] queries rc=$? seconds=$(( $(date +%s) - s ))"; tail -5 "$OUT/queries.log"
+rc=$?
+echo "[$(date +%T)] queries rc=$rc seconds=$(( $(date +%s) - s ))"; tail -5 "$OUT/queries.log"
+[ $rc -eq 0 ] || exit 1
 
 for t in hourly-trips brussels-arrivals airborne-hourly holding; do
   docker exec flights-kafka $KT/kafka-console-consumer.sh --bootstrap-server localhost:9092 \

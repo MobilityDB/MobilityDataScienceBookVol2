@@ -73,21 +73,29 @@ done
 echo "[$(date +%T)] replay at full speed"
 s=$(date +%s)
 $PY $EX/replay_flights.py 1e12 > "$OUT/replay.log" 2>&1
-echo "[$(date +%T)] replay rc=$? seconds=$(( $(date +%s) - s ))"; tail -2 "$OUT/replay.log"
+rc=$?
+echo "[$(date +%T)] replay rc=$rc seconds=$(( $(date +%s) - s ))"; tail -2 "$OUT/replay.log"
+[ $rc -eq 0 ] || exit 1
 
 echo "[$(date +%T)] walk bounded"
 s=$(date +%s)
 java -Xmx1200m $JAVA_OPENS -cp "$WALKCP" flights.FlightsWalk bounded > "$OUT/walk.log" 2>&1
-echo "[$(date +%T)] walk rc=$? seconds=$(( $(date +%s) - s ))"
+rc=$?
+echo "[$(date +%T)] walk rc=$rc seconds=$(( $(date +%s) - s ))"
 grep -v '^Running on\|library path\|Loading library' "$OUT/walk.log" | tail -5
+[ $rc -eq 0 ] || exit 1
 
 echo "[$(date +%T)] dashboards bounded"
 s=$(date +%s)
 $PY $EX/flights_dashboards.py bounded > "$OUT/dashboards.log" 2>&1
-echo "[$(date +%T)] dashboards rc=$? seconds=$(( $(date +%s) - s ))"; tail -5 "$OUT/dashboards.log"
+rc=$?
+echo "[$(date +%T)] dashboards rc=$rc seconds=$(( $(date +%s) - s ))"; tail -5 "$OUT/dashboards.log"
+[ $rc -eq 0 ] || exit 1
 
 echo "[$(date +%T)] compare"
 $PY $HERE/compare.py "$OUT" "$BASELINE" > "$OUT/compare.log" 2>&1
-echo "[$(date +%T)] compare rc=$?"; head -80 "$OUT/compare.log"
+rc=$?
+echo "[$(date +%T)] compare rc=$rc"; head -80 "$OUT/compare.log"
+[ $rc -eq 0 ] || exit 1
 free -g | head -2
 echo "[$(date +%T)] stop kafka"

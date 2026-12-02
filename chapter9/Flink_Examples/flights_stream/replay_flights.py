@@ -75,6 +75,9 @@ producer = Producer({
     "queue.buffering.max.messages": 1_000_000})
 
 files = sorted(glob.glob("data/flights/parquet/hour=*/*.parquet"))
+if not files:
+    sys.exit("No hourly file under data/flights/parquet: run the replay from the directory that "
+             "holds data/, after flights/fetch_data.sh")
 print(f"Replaying {len(files)} hourly files into {TOPIC} at {SPEED:g} times the real speed")
 con = duckdb.connect()
 start, sent, prev_time = time.time(), 0, None
