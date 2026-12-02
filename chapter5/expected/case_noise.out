@@ -20,7 +20,7 @@ DROP TABLE
 SELECT 1
  areasph | areadepth |    inreefsph    |   inreefdepth   
 ---------+-----------+-----------------+-----------------
-   165.8 |     378.2 | 01:06:41.329226 | 01:41:15.027631
+   165.8 |     378.2 | 01:06:41.329221 | 01:41:15.027629
 
 == Listing: the ambient noise level of the fishing vessel with the wind
  minwind | maxwind | minnl | maxnl | areawind 
@@ -68,27 +68,27 @@ UPDATE 33473
 -----+--------------------+-------
  end | Vesterø Havn, Læsø | 11723
 
-== time under the depth law, time at the cap of 10 km, largest radius spherical and depending on the depth (01:49:36.313068 | | 2650 | 7611)
+== time under the depth law, time at the cap of 10 km, largest radius spherical and depending on the depth (01:49:36.313067 | | 2650 | 7611)
     depthlaw     | atcap | maxrsph | maxrdep 
 -----------------+-------+---------+---------
- 01:49:36.313068 |       |    2650 |    7611
+ 01:49:36.313067 |       |    2650 |    7611
 
 == wind and ambient noise met by the fishing vessel (2.6 | 5.4 | 80.1 | 80.3)
  minwind | maxwind | minnl | maxnl 
 ---------+---------+-------+-------
      2.6 |     5.4 |  80.1 |  80.3
 
-== time the noise spends in each protected area it reaches under the three models (reef area 22: 01:06:41.329226 | 01:41:15.027631; area 35 only with the depth, 00:05:53.168909)
+== time the noise spends in each protected area it reaches under the three models (reef area 22: 01:06:41.329221 | 01:41:15.027629; area 35 only with the depth, 00:05:53.168905)
  id  |                nameeng                 |                                 desigeng                                  |       sph       |       dep       |       env       
 -----+----------------------------------------+---------------------------------------------------------------------------+-----------------+-----------------+-----------------
-   1 | Læsø Trindel/Tønneberg Bank            | Baltic Sea Protected Area (HELCOM)                                        | 01:05:59.017514 | 01:41:15.34139  | 01:40:05.171725
-  22 | Læsø Trindel og Tønneberg Banke        | Marine Protected Area (OSPAR)                                             | 01:06:41.329226 | 01:41:15.027631 | 01:40:05.073463
- 129 | N                                      | Marine Strategy Area                                                      | 00:41:57.735473 | 00:56:24.438552 | 00:53:23.678932
-  14 | Havet omkring Nordre Rønner            | Marine Protected Area (OSPAR)                                             | 00:41:23.511486 | 00:54:53.718653 | 00:52:49.316277
- 200 | Læsø Kommune public                    | §3 protected habitats (all lakes, bogs, streams, heaths and meadows etc.) | 00:24:46.974129 | 00:40:18.336719 | 00:38:38.960993
- 264 | Nordvestlige Kattegat                  | Special Protection Area (Birds Directive)                                 | 00:23:46.139024 | 00:39:14.64062  | 00:37:08.456
-   4 | Waters around Læsø                     | Baltic Sea Protected Area (HELCOM)                                        | 00:23:43.677832 | 00:39:09.17718  | 00:36:53.2775
-  35 | Strandenge på Læsø og havet syd herfor | Marine Protected Area (OSPAR)                                             |                 | 00:05:53.168909 | 00:03:56.911851
+   1 | Læsø Trindel/Tønneberg Bank            | Baltic Sea Protected Area (HELCOM)                                        | 01:05:59.01751  | 01:41:15.341387 | 01:40:16.449417
+  22 | Læsø Trindel og Tønneberg Banke        | Marine Protected Area (OSPAR)                                             | 01:06:41.329221 | 01:41:15.027629 | 01:40:16.351155
+ 129 | N                                      | Marine Strategy Area                                                      | 00:41:57.735472 | 00:56:24.438549 | 00:53:29.678929
+  14 | Havet omkring Nordre Rønner            | Marine Protected Area (OSPAR)                                             | 00:41:23.511483 | 00:54:53.718648 | 00:52:55.316275
+ 200 | Læsø Kommune public                    | §3 protected habitats (all lakes, bogs, streams, heaths and meadows etc.) | 00:24:46.974128 | 00:40:18.336717 | 00:38:50.238679
+ 264 | Nordvestlige Kattegat                  | Special Protection Area (Birds Directive)                                 | 00:23:46.139022 | 00:39:14.640615 | 00:37:14.455989
+   4 | Waters around Læsø                     | Baltic Sea Protected Area (HELCOM)                                        | 00:23:43.677829 | 00:39:09.177175 | 00:36:59.27749
+  35 | Strandenge på Læsø og havet syd herfor | Marine Protected Area (OSPAR)                                             |                 | 00:05:53.168905 | 00:03:56.911847
 
 == the fishing vessel: time under way, and time its trajectory spends in the reef area 22 (03:33:01 | 00:17:12.959115)
  underway |     inreef      

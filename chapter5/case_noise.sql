@@ -86,7 +86,7 @@ RETURNS tfloat LANGUAGE sql AS $$
 $$;
 
 \echo == Listing: the radius of the fishing vessel with and without the depth
--- 165.8 | 378.2 | 01:06:41.329226 | 01:41:15.027631
+-- 165.8 | 378.2 | 01:06:41.329221 | 01:41:15.027629
 DROP TABLE IF EXISTS NoiseOne;
 CREATE TABLE NoiseOne AS
 WITH Depth AS (
@@ -211,7 +211,7 @@ FROM NoiseModels x, Port p WHERE x.MMSI = :m ORDER BY ST_Distance(p.Geom, startV
 SELECT 'end' AS k, p.PortName, round(ST_Distance(p.Geom, endValue(x.Trip))) AS d
 FROM NoiseModels x, Port p WHERE x.MMSI = :m ORDER BY ST_Distance(p.Geom, endValue(x.Trip)) LIMIT 1;
 
-\echo == time under the depth law, time at the cap of 10 km, largest radius spherical and depending on the depth (01:49:36.313068 | | 2650 | 7611)
+\echo == time under the depth law, time at the cap of 10 km, largest radius spherical and depending on the depth (01:49:36.313067 | | 2650 | 7611)
 WITH r AS (SELECT s.SL - 80 AS DL, x.Depth, x.Trip FROM NoiseModels x JOIN ShipNoise s USING (MMSI) WHERE x.MMSI = :m)
 SELECT duration(whenTrue((DL #> 20 * log10(10 * Depth)) & (Depth #>= 10))) AS DepthLaw,
   duration(whenTrue(noiseRadius(DL, Depth) #>= 9999.999)) AS AtCap,
@@ -224,7 +224,7 @@ SELECT round(minValue(Wind), 1) AS MinWind, round(maxValue(Wind), 1) AS MaxWind,
   round(minValue(NL), 1) AS MinNL, round(maxValue(NL), 1) AS MaxNL
 FROM WindNoise WHERE MMSI = :m;
 
-\echo == time the noise spends in each protected area it reaches under the three models (reef area 22: 01:06:41.329226 | 01:41:15.027631; area 35 only with the depth, 00:05:53.168909)
+\echo == time the noise spends in each protected area it reaches under the three models (reef area 22: 01:06:41.329221 | 01:41:15.027629; area 35 only with the depth, 00:05:53.168905)
 SELECT n.Id, n.NameEng, n.DesigEng,
   duration(whenTrue(tIntersects(x.Spherical, n.Geom))) AS Sph,
   duration(whenTrue(tIntersects(x.DepthAware, n.Geom))) AS Dep,
