@@ -32,7 +32,7 @@
 -- Both models answer one row per call ("max_batch_size": 1) and gpt-oss reasons at the low
 -- level ("think": "low"), the setting of results/run.log, with Ollama 0.24.0 serving them.
 -- The tables are the BerlinMOD-Hanoi data of scale factor 0.01 (hanoi_sf0.01.zip of
--- github.com/MobilityDB/MobilityDB-BerlinMOD-Hanoi), geometries as WKT in EPSG:3857.
+-- github.com/MobilityDB/MobilityDB-BerlinMOD/tree/master/BerlinMOD/hanoi), geometries as WKT in EPSG:3857.
 -- Every result is written to results/ as Parquet and as CSV.
 .timer on
 INSTALL flock FROM community;

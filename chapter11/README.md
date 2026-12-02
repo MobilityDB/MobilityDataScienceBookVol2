@@ -58,7 +58,7 @@ The original sources, for those who want to rerun the enrichment pipelines:
 | New York City | New York City | GPS traces shared on OpenStreetMap by bus, car, foot, bicycle, and subway, 2009 to 2024 |
 | Cabspotting (held out) | San Francisco | [CRAWDAD epfl/mobility](https://ieee-dataport.org/open-access/crawdad-epflmobility) |
 | BerlinMOD-Brussels | Brussels | [MobilityDB-BerlinMOD](https://github.com/MobilityDB/MobilityDB-BerlinMOD), scale factor 0.2 |
-| BerlinMOD-Hanoi | Hanoi | [MobilityDB-BerlinMOD-Hanoi](https://github.com/MobilityDB/MobilityDB-BerlinMOD-Hanoi), scale factor 0.2 |
+| BerlinMOD-Hanoi | Hanoi | [MobilityDB-BerlinMOD/BerlinMOD/hanoi](https://github.com/MobilityDB/MobilityDB-BerlinMOD/tree/master/BerlinMOD/hanoi), scale factor 0.2 |
 | DMA | Danish waters | [Danish Maritime Authority](http://aisdata.ais.dk/), the 1st, 7th, and 15th of each month from March 2024 to March 2026 |
 | NOAA (held out) | East coast of the United States | [Marine Cadastre AIS](https://hub.marinecadastre.gov/pages/vesseltraffic), October to December 2025, bounding box [−72.371, 39.251, −65.506, 41.792] |
 

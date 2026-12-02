@@ -24,7 +24,7 @@
  *****************************************************************************/
 
 -- The BerlinMOD-Hanoi data of scale factor 0.01 (hanoi_sf0.01.zip of
--- github.com/MobilityDB/MobilityDB-BerlinMOD-Hanoi) in PostgreSQL with MobilityDB, in the
+-- github.com/MobilityDB/MobilityDB-BerlinMOD/tree/master/BerlinMOD/hanoi) in PostgreSQL with MobilityDB, in the
 -- tables of chapter 7. The CSV files are those MobilityDuck's benchmark/BerlinMOD/sql/load
 -- reads: the trips in longitude and latitude, transformed to EPSG:3857 as that loader does,
 -- the points and the municipalities in EPSG:3857.
