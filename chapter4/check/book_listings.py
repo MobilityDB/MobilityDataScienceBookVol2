@@ -23,7 +23,7 @@
 #
 
 # SPDX-License-Identifier: PostgreSQL
-"""Run the SQL listings of the type sections of chapter4.tex and compare each
+r"""Run the SQL listings of the type sections of chapter4.tex and compare each
 answer with the result the book prints under it.
 
 The type sections run from Sect. Rigid Moving Objects up to the first use case
@@ -47,6 +47,32 @@ import re
 import sys
 
 MARK = "@@ statement "
+BANNER = """\
+/*****************************************************************************
+ *
+ * This MobilityDB code is provided under The PostgreSQL License.
+ * Copyright (c) 2025-2026, Université libre de Bruxelles and MobilityDB
+ * contributors
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without a written
+ * agreement is hereby granted, provided that the above copyright notice and
+ * this paragraph and the following two paragraphs appear in all copies.
+ *
+ * IN NO EVENT SHALL UNIVERSITE LIBRE DE BRUXELLES BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING
+ * LOST PROFITS, ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION,
+ * EVEN IF UNIVERSITE LIBRE DE BRUXELLES HAS BEEN ADVISED OF THE POSSIBILITY
+ * OF SUCH DAMAGE.
+ *
+ * UNIVERSITE LIBRE DE BRUXELLES SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON
+ * AN "AS IS" BASIS, AND UNIVERSITE LIBRE DE BRUXELLES HAS NO OBLIGATIONS TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ *
+ *****************************************************************************/
+"""
 TABLES = re.compile(r"\b(ShipsRigid|ShipShape|AISInput\w*|ego_pose|sample_annotation)\b", re.I)
 
 def statements(tex):
@@ -118,7 +144,8 @@ elif sys.argv[1] == "compare":
     out = open(sys.argv[3], encoding="utf-8").read()
     parts = re.split(re.escape(MARK) + r"(\d+)\n", out)
     answers = {int(parts[k]): parts[k + 1].strip() for k in range(1, len(parts) - 1, 2)}
-    lines = ["-- SPDX-License-Identifier: PostgreSQL",
+    # the licence banner of every source file of the companion, then the description
+    lines = BANNER.splitlines() + ["", "-- SPDX-License-Identifier: PostgreSQL",
              "-" * 79,
              "-- Mobility Data Science: From Edge to Cloud Processing",
              "-- Chapter 4: Temporal Poses and Temporal Rigid Geometries",

@@ -28,207 +28,323 @@
 -- Mobility Data Science: From Edge to Cloud Processing
 -- Chapter 4: Temporal Poses and Temporal Rigid Geometries
 --
--- The worked examples of the type sections
+-- The worked examples of the type sections, in the order of the chapter
 --
--- Needs no dataset. The comment under each statement is the answer it produced.
+-- Needs no dataset. The comment under each statement is the answer it
+-- produced, which is the result the book prints under it.
 --
--- Last run against PostgreSQL 18.1, PostGIS 3.6.1, MobilityDB 1.4.
+-- Last run against PostgreSQL 18.6, PostGIS 3.6.4, MobilityDB 1.4.
 -------------------------------------------------------------------------------
 
+SET TimeZone = 'UTC';
+-- the example of Comparisons and Spatial Functions creates the table Ship
+DROP TABLE IF EXISTS Ship;
+
 
 -------------------------------------------------------------------------------
--- Composition of Poses
+-- Rigid Moving Objects
 -------------------------------------------------------------------------------
 
-SELECT asText(pose(posechain(ARRAY[
-  pose 'Pose(Point(100 50), 0)',
-  pose 'Pose(Point(2 0), 1.5707963267948966)'])));
--- Pose(POINT(102 50),1.570796326794897)
+SELECT asText(pose 'Pose(Point(10 20),0)');
+-- Pose(POINT(10 20),0)
 
-SELECT ST_AsText(applyPose(geometry 'Point(102 52)',
-  poseInverse(pose 'Pose(Point(100 50), 0)')));
--- POINT(2 2)
+SELECT asText(pose(ST_Point(10,20), pi() / 2), 6);
+-- Pose(POINT(10 20),1.570796)
 
-SELECT asText(pose 'Pose(Point(1 1),0.5)');
--- Pose(POINT(1 1),0.5)
-SELECT asText(pose(ST_Point(1,1), 0.5));
--- Pose(POINT(1 1),0.5)
-SELECT asText(pose 'Pose(Point(0 0 0), 1, 0, 0, 0)');
--- Pose(POINT Z (0 0 0),1,0,0,0)
+SELECT asText(pose 'Pose(Point(10 20 5),1,0,0,0)');
+-- Pose(POINT Z (10 20 5),1,0,0,0)
 
-SELECT ST_AsText(point(pose 'Pose(Point(1 1),0.5)'));
--- POINT(1 1)
+SELECT asText(pose 'Pose(Point(10 20 5),0.7071,0,0,0.7071)');
+-- Pose(POINT Z (10 20 5),0.707106781186548,0,0,0.707106781186548)
+
+
+-------------------------------------------------------------------------------
+-- Reference Frames
+-------------------------------------------------------------------------------
+
+SELECT ST_AsText(applyPose(ST_Point(1,0), pose(ST_Point(10,20), pi() / 2)));
+-- POINT(10 21)
+
+SELECT ST_AsText(applyPose(ST_MakePoint(1,0,0),
+  pose(ST_MakePoint(10,20,30), sqrt(0.5), 0, 0, sqrt(0.5))));
+-- POINT Z (10 21 30)
+
+
+-------------------------------------------------------------------------------
+-- Composition and Inversion of Poses
+-------------------------------------------------------------------------------
+
+SELECT asText(applyPose(pose(ST_Point(2,0), pi() / 2),
+  pose(ST_Point(100,50), 0)), 6);
+-- Pose(POINT(102 50),1.570796)
+
+SELECT asText(applyPose(pose(ST_Point(2,0), pi() / 2),
+  pose(ST_Point(100,50), pi() / 2)), 6);
+-- Pose(POINT(100 52),3.141593)
+
+SELECT asText(poseInverse(pose(ST_Point(100,50), pi() / 2)), 6);
+-- Pose(POINT(-50 100),-1.570796)
+
+SELECT ST_AsText(applyPose(geometry 'Point(100 60)',
+  poseInverse(pose(ST_Point(100,50), pi() / 2))), 6);
+-- POINT(10 0)
+
+
+-------------------------------------------------------------------------------
+-- Frame Graphs
+-------------------------------------------------------------------------------
+
+SELECT asText(pose(posechain(ARRAY[pose(ST_Point(100,50), 0),
+  pose(ST_Point(2,0), pi() / 2)])), 6);
+-- Pose(POINT(102 50),1.570796)
+
+SELECT round(degrees(yaw(transform(
+  pose 'SRID=4326;Pose(Point(12 45),0)', 32632))), 4);
+-- 2.1223
+
+
+-------------------------------------------------------------------------------
+-- Yaw, Pitch, and Roll
+-------------------------------------------------------------------------------
+
+SELECT asText(pose(ST_MakePoint(0,0,0), pi() / 2, 0, 0), 4);
+-- Pose(POINT Z (0 0 0),0.7071,0,0,0.7071)
+
 SELECT yaw(pose 'Pose(Point(1 1),0.5)');
 -- 0.5
-SELECT yaw(pose 'Pose(Point(0 0 0), 1, 0, 0, 0)');
--- 0
 
 
 -------------------------------------------------------------------------------
--- Applying a Pose
+-- Unit Quaternions
 -------------------------------------------------------------------------------
 
-SELECT ST_AsText(applyPose(ST_Point(1,2), pose 'Pose(Point(0 0), 0)'));
--- POINT(1 2)
-SELECT ST_AsText(applyPose(ST_Point(1,0),
-  pose 'Pose(Point(10 20), 1.5707963267948966)'));
--- POINT(10 21)
-SELECT ST_AsText(applyPose(ST_MakePoint(1,0,0),
-  pose 'Pose(Point(10 20 30), 1, 0, 0, 0)'));
--- POINT Z (11 20 30)
+SELECT quaternion(pose(ST_MakePoint(0,0,0), sqrt(0.5), 0, 0, sqrt(0.5)));
+-- (0.7071067811865476,0,0,0.7071067811865476)
 
-SELECT asText(tpose 'Pose(Point(1 1), 0.5)@2000-01-01');
--- Pose(POINT(1 1),0.5)@2000-01-01
-SELECT asText(tpose '{Pose(Point(1 1), 0.3)@2000-01-01,
-  Pose(Point(1 1), 0.5)@2000-01-02}');
--- {Pose(POINT(1 1),0.3)@2000-01-01, Pose(POINT(1 1),0.5)@2000-01-02}
-SELECT asText(tpose '[Pose(Point(1 1), 0.2)@2000-01-01,
-  Pose(Point(1 1), 0.4)@2000-01-02, Pose(Point(1 1), 0.5)@2000-01-03]');
-/* [Pose(POINT(1 1),0.2)@2000-01-01, Pose(POINT(1 1),0.4)@2000-01-02,
-   Pose(POINT(1 1),0.5)@2000-01-03] */
+SELECT asText(pose(ST_MakePoint(0,0,0), -sqrt(0.5), 0, 0, -sqrt(0.5)), 4);
+-- Pose(POINT Z (0 0 0),0.7071,0,0,0.7071)
+
+SELECT pose(ST_MakePoint(0,0,0), -sqrt(0.5), 0, 0, -sqrt(0.5)) =
+  pose(ST_MakePoint(0,0,0), sqrt(0.5), 0, 0, sqrt(0.5));
+-- t
 
 
 -------------------------------------------------------------------------------
--- Constructing and Converting Subtypes
+-- Interpolating Orientations
 -------------------------------------------------------------------------------
+
+SELECT asText(valueAtTimestamp(tpose '[Pose(Point(0 0),3.0)@2001-01-01,
+  Pose(Point(0 0),-3.0)@2001-01-03]', '2001-01-02'), 6);
+-- Pose(POINT(0 0),3.141593)
+
+SELECT asText(valueAtTimestamp(tposeSeq(ARRAY[
+  tpose(pose(ST_MakePoint(0,0,0), 1, 0, 0, 0), timestamptz '2001-01-01'),
+  tpose(pose(ST_MakePoint(0,0,0), sqrt(0.5), 0, 0, sqrt(0.5)),
+    timestamptz '2001-01-03')]), '2001-01-02'), 4);
+-- Pose(POINT Z (0 0 0),0.9239,0,0,0.3827)
+
+
+-------------------------------------------------------------------------------
+-- Choosing a Representation
+-------------------------------------------------------------------------------
+
+SELECT asGeoPose(poseFromGeoPose('{"position":{"lat":47,"lon":8,"h":1500},
+  "quaternion":{"x":0,"y":0,"z":0.7071067811865476,
+  "w":0.7071067811865476}}'), 1, 6);
+-- {"position":{"lat":47,"lon":8,"h":1500},"angles":{"yaw":90,"pitch":0,"roll":0}}
+
+
+-------------------------------------------------------------------------------
+-- Temporal Poses
+-------------------------------------------------------------------------------
+
+SELECT asText(tpose 'Pose(Point(1 1),0.5)@2001-01-01');
+-- Pose(POINT(1 1),0.5)@2001-01-01 00:00:00+00
 
 SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1),0)@2001-01-01',
-  'Pose(Point(2 2),1)@2001-01-02'], 'discrete'));
--- {Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(2 2),1)@2001-01-02}
-SELECT asText(tposeSeq(ARRAY[tpose 'Pose(Point(1 1),0)@2001-01-01',
-  'Pose(Point(1 1),1)@2001-01-02'], 'linear', true, false));
--- [Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),1)@2001-01-02)
+  'Pose(Point(1 1),1)@2001-01-02'], 'linear', TRUE, FALSE));
+-- [Pose(POINT(1 1),0)@2001-01-01 00:00:00+00, Pose(POINT(1 1),1)@2001-01-02 00:00:00+00)
 
-SELECT asText(tposeSeqSet(ARRAY[tpose
-  '[Pose(Point(1 1),0)@2001-01-01, Pose(Point(1 1),1)@2001-01-02]',
-  '[Pose(Point(2 2),0)@2001-01-03, Pose(Point(2 2),1)@2001-01-04]']));
-/* {[Pose(POINT(1 1),0)@2001-01-01, Pose(POINT(1 1),1)@2001-01-02],
-   [Pose(POINT(2 2),0)@2001-01-03, Pose(POINT(2 2),1)@2001-01-04]} */
-SELECT asText(tposeSeqSet(tpose '{Pose(Point(1 1),0.3)@2001-01-01,
-  Pose(Point(1 1),0.5)@2001-01-02}'));
--- {[Pose(POINT(1 1),0.3)@2001-01-01], [Pose(POINT(1 1),0.5)@2001-01-02]}
 
-SELECT timeSpan(tpose '{[Pose(Point(1 1),0.2)@2001-01-01,
-  Pose(Point(1 1),0.5)@2001-01-03], [Pose(Point(2 2),0.6)@2001-01-05]}');
--- [2001-01-01, 2001-01-05]
-SELECT getTime(tpose '{[Pose(Point(1 1),0.2)@2001-01-01,
-  Pose(Point(1 1),0.5)@2001-01-03], [Pose(Point(2 2),0.6)@2001-01-05]}');
--- {[2001-01-01, 2001-01-03], [2001-01-05, 2001-01-05]}
+-------------------------------------------------------------------------------
+-- Trajectory and Temporal Pose
+-------------------------------------------------------------------------------
+
+SELECT asText(tgeompoint(tpose '[Pose(Point(1 1),0.2)@2001-01-01,
+  Pose(Point(2 2),0.4)@2001-01-02]'));
+-- [POINT(1 1)@2001-01-01 00:00:00+00, POINT(2 2)@2001-01-02 00:00:00+00]
+
+SELECT asText(yaw(tpose '[Pose(Point(1 1),0.2)@2001-01-01,
+  Pose(Point(2 2),0.4)@2001-01-02]'));
+-- [0.2@2001-01-01 00:00:00+00, 0.4@2001-01-02 00:00:00+00]
+
+
+-------------------------------------------------------------------------------
+-- Exchanging Temporal Poses
+-------------------------------------------------------------------------------
+
+SELECT asGeoPose(tpose 'GeodPose(Point(8 47),0)@2026-01-01 00:00:00+00', 0, 6);
+-- {"position":{"lat":47,"lon":8,"h":0},"quaternion":{"x":0,"y":0,"z":0,"w":1},"validTime":1767225600000}
+
+SELECT asGeoPose(tpose '[GeodPose(Point(8 47),0)@2026-01-01 00:00:00+00,
+  GeodPose(Point(8.1 47.1),0.5)@2026-01-01 01:00:00+00]', 0, 6);
+-- {"header":{"poseCount":2,"startInstant":1767225600000,"stopInstant":1767229200000,"transitionModel":{"authority":"/geopose/1.0","id":"interpolate","parameters":"interpolation=Linear"}},"interPoseDuration":3600000,"outerFrame":{"authority":"/geopose/1.0","id":"LTP-ENU","parameters":"longitude=8&latitude=47&height=0&crs=EPSG:4979"},"innerFrameSeries":[{"authority":"/geopose/1.0","id":"RotateTranslate","parameters":"translation=[0, 0, 0]&rotation=[1, 0, 0, 0]"},{"authority":"/geopose/1.0","id":"RotateTranslate","parameters":"translation=[7591.39, 11122, -14.2197]&rotation=[0.968754, -0.000698429, 0.000792015, 0.248023]"}],"trailer":{"poseCount":2}}
+
+
+-------------------------------------------------------------------------------
+-- Temporal Rigid Geometries
+-------------------------------------------------------------------------------
 
 SELECT asText(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
-  [Pose(Point(0 0),0)@2026-01-01, Pose(Point(2 0),0)@2026-01-02]');
-/* POLYGON((0 0,1 0,1 1,0 1,0 0));[Pose(POINT(0 0),0)@2026-01-01,
-   Pose(POINT(2 0),0)@2026-01-02] */
-SELECT ST_AsText(valueAtTimestamp(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
-  Pose(Point(1 1), 0.5)@2000-01-01', '2000-01-01'));
-/* POLYGON((1.39815702328617 2.357008100494576,
-   1.79631404657234 3.714016200989152,
-   3.153322147066915 3.315859177702982,
-   1.39815702328617 2.357008100494576)) */
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]');
+-- POLYGON((0 0,1 0,1 1,0 1,0 0));[Pose(POINT(0 0),0)@2001-01-01 00:00:00+00, Pose(POINT(2 0),0)@2001-01-02 00:00:00+00]
 
 
 -------------------------------------------------------------------------------
 -- Constructors and Accessors
 -------------------------------------------------------------------------------
 
-SELECT asText(trgeometry('Polygon((1 1,2 2,3 1,1 1))',
-  tpose(pose 'Pose(Point(1 1),0)', timestamptz '2001-01-01')));
--- POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1 1),0)@2001-01-01
--- The chapter uses the span form of the constructor. MobilityDB 1.4 defines
--- trgeometry(geometry, pose, timestamptz) but not yet the tstzset, tstzspan and
--- tstzspanset forms that tpose already has, so compose the two constructors
--- that do exist; the result is identical.
-SELECT asText(trgeometry('Polygon((1 1,2 2,3 1,1 1))',
-  tpose(pose 'Pose(Point(1 1),0.5)', tstzspan '[2001-01-01, 2001-01-02]')));
-/* POLYGON((1 1,2 2,3 1,1 1));[Pose(POINT(1 1),0.5)@2001-01-01,
-   Pose(POINT(1 1),0.5)@2001-01-02] */
+SELECT asText(trgeometry(geometry 'Polygon((1 1,2 2,3 1,1 1))',
+  pose 'Pose(Point(1 1),0)', timestamptz '2001-01-01'));
+-- POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1 1),0)@2001-01-01 00:00:00+00
+
+SELECT asText(trgeometry(geometry 'Polygon((1 1,2 2,3 1,1 1))',
+  tpose '[Pose(Point(1 1),1)@2001-01-01, Pose(Point(1 1),2)@2001-01-02)'));
+-- POLYGON((1 1,2 2,3 1,1 1));[Pose(POINT(1 1),1)@2001-01-01 00:00:00+00, Pose(POINT(1 1),2)@2001-01-02 00:00:00+00)
 
 SELECT ST_AsText(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   Pose(Point(1 1),0.5)@2001-01-01'::geometry);
 -- POLYGON((1 1,2 2,3 1,1 1))
+
 SELECT asText(tpose(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
   Pose(Point(1 1),0.5)@2001-01-01'));
--- Pose(POINT(1 1),0.5)@2001-01-01
+-- Pose(POINT(1 1),0.5)@2001-01-01 00:00:00+00
+
+SELECT ST_AsText(valueAtTimestamp(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
+  Pose(Point(1 1),0.5)@2001-01-01', '2001-01-01'));
+-- POLYGON((1.39815702328617 2.357008100494576,1.79631404657234 3.714016200989152,3.153322147066915 3.315859177702982,1.39815702328617 2.357008100494576))
+
+
+-------------------------------------------------------------------------------
+-- Bounding Box
+-------------------------------------------------------------------------------
+
+SELECT round(stbox(trgeometry(
+  geometry 'Polygon((-1 -0.5,-1 0.5,1 0.5,1 -0.5,-1 -0.5))',
+  tposeSeq(ARRAY[tpose(pose(ST_Point(0,0), 0), timestamptz '2001-01-01'),
+    tpose(pose(ST_Point(0,0), pi()), timestamptz '2001-01-03')],
+    'linear', TRUE, FALSE))), 3);
+-- STBOX XT(((-1.118,-1.118),(1.118,1.118)),[2001-01-01 00:00:00+00, 2001-01-03 00:00:00+00))
+
+SELECT round(stbox(trgeometry(
+  geometry 'Polygon((-1 -0.5,-1 0.5,1 0.5,1 -0.5,-1 -0.5))',
+  tposeSeq(ARRAY[tpose(pose(ST_Point(0,0), 0), timestamptz '2001-01-01'),
+    tpose(pose(ST_Point(8,0), pi()), timestamptz '2001-01-03')],
+    'linear', TRUE, FALSE))), 3);
+-- STBOX XT(((-1.118,-1.118),(9.118,1.118)),[2001-01-01 00:00:00+00, 2001-01-03 00:00:00+00))
 
 
 -------------------------------------------------------------------------------
 -- Traversed Area
 -------------------------------------------------------------------------------
 
-SELECT ST_AsText(traversedArea(trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
-  [Pose(Point(0 0),0)@2026-01-01, Pose(Point(2 0),0)@2026-01-02]'));
--- MULTIPOLYGON(((0 0,1 0,1 1,0 1,0 0)),((2 0,3 0,3 1,2 1,2 0)))
-SELECT ST_AsText(convexHull(trgeometry 'Polygon((0 0, 1 0, 1 1, 0 1, 0 0));
-  [Pose(Point(0 0),0)@2026-01-01, Pose(Point(2 0),0)@2026-01-02]'));
--- POLYGON((0 0,0 1,3 1,3 0,0 0))
+SELECT ST_NumGeometries(traversedArea(trgeometry
+    'Polygon((0 0,3 0,3 1,1 1,1 3,0 3,0 0));
+     [Pose(Point(0 0),0)@2001-01-01, Pose(Point(0 0),1.5708)@2001-01-02]'))
+  AS QuarterTurn,
+  ST_NumGeometries(traversedArea(trgeometry
+    'Polygon((0 0,3 0,3 1,1 1,1 3,0 3,0 0));
+     [Pose(Point(0 0),0)@2001-01-01, Pose(Point(1.5 -0.5),0)@2001-01-02]'))
+  AS Translation;
+-- 33|2
+
+WITH Body(Trip) AS (
+  SELECT trgeometry 'Polygon((0 0,3 0,3 1,1 1,1 3,0 3,0 0));
+    [Pose(Point(0 0),0)@2001-01-01, Pose(Point(1.5 -0.5),0)@2001-01-02]' ),
+Placements(A, B) AS (
+  SELECT valueAtTimestamp(Trip, '2001-01-01'), valueAtTimestamp(Trip, '2001-01-02')
+  FROM Body ),
+Segments(Seg) AS (
+  SELECT ST_Boundary(A) FROM Placements UNION ALL
+  SELECT ST_Boundary(B) FROM Placements UNION ALL
+  SELECT ST_MakeLine(p.geom, q.geom)
+  FROM Placements, ST_DumpPoints(ST_ExteriorRing(A)) p
+    JOIN ST_DumpPoints(ST_ExteriorRing(B)) q USING (path)
+  WHERE p.path[1] > 1 ),
+Graph(G) AS ( SELECT ST_Node(ST_Collect(Seg)) FROM Segments ),
+Faces(F) AS ( SELECT ST_Polygonize(G) FROM Graph )
+SELECT ST_NumGeometries(G) AS Edges,
+  (SELECT COUNT(DISTINCT d.geom) FROM ST_DumpPoints(G) d) AS Nodes,
+  ST_NumGeometries(F) AS Faces,
+  ST_Area(ST_MakePolygon(ST_ExteriorRing(ST_UnaryUnion(F)))) AS Area
+FROM Graph, Faces;
+-- 30|18|13|10.625
+
+SELECT ST_Area(traversedArea(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(2 0),0)@2001-01-02]', TRUE));
+-- 3
 
 
 -------------------------------------------------------------------------------
 -- Restriction Functions
 -------------------------------------------------------------------------------
 
-SELECT asText(atTime(trgeometry 'Polygon((1 1,2 2,3 1,1 1));
-  [Pose(Point(1 1),0.2)@2001-01-01, Pose(Point(1 1),0.4)@2001-01-02]',
-  timestamptz '2001-01-01'));
--- POLYGON((1 1,2 2,3 1,1 1));Pose(POINT(1 1),0.2)@2001-01-01
-
--- The body meets the strip 5 <= x <= 6 from the instant its right side reaches
--- it until its left side leaves it.
 SELECT getTime(atGeometry(trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));
   [Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-11]',
   geometry 'Polygon((5 -1,6 -1,6 2,5 2,5 -1))'));
--- {[2001-01-05, 2001-01-07]}
+-- {[2001-01-05 00:00:00+00, 2001-01-07 00:00:00+00]}
 
 
 -------------------------------------------------------------------------------
 -- Comparisons and Spatial Functions
 -------------------------------------------------------------------------------
 
--- A vessel of 20 by 6 meters sails 60 meters to the East during one minute and
--- then turns in place by 90 degrees counterclockwise during the next minute.
-DROP TABLE IF EXISTS Ship;
-CREATE TABLE Ship(Body) AS SELECT trgeometry
-  'Polygon((-10 -3,10 -3,10 3,-10 3,-10 -3));
-  [Pose(Point(0 0),0)@2001-01-01 08:00, Pose(Point(60 0),0)@2001-01-01 08:01,
-   Pose(Point(60 0),1.5707963267948966)@2001-01-01 08:02]';
+CREATE TABLE Ship(Body) AS SELECT trgeometry(
+  geometry 'Polygon((-10 -3,10 -3,10 3,-10 3,-10 -3))',
+  tposeSeq(ARRAY[
+    tpose(pose(ST_Point(0,0), 0), timestamptz '2001-01-01 08:00'),
+    tpose(pose(ST_Point(60,0), 0), timestamptz '2001-01-01 08:01'),
+    tpose(pose(ST_Point(60,0), pi() / 2), timestamptz '2001-01-01 08:02')]));
+-- SELECT 1
 
 SELECT length(Body) AS Length, maxValue(speed(Body)) AS MaxSpeed,
   round(maxValue(angularSpeed(Body)), 4) AS MaxAngularSpeed
 FROM Ship;
--- 60 | 1 | 0.0262
+-- 60|1|0.0262
 
 SELECT ST_AsText(valueAtTimestamp(centroid(Body), '2001-01-01 08:01:30'))
     AS Centroid,
   degrees(valueAtTimestamp(yaw(Body), '2001-01-01 08:01:30')) AS Yaw,
   ST_AsText(twCentroid(Body)) AS TWCentroid
 FROM Ship;
--- POINT(60 0) | 45 | POINT(45 0)
+-- POINT(60 0)|45|POINT(45 0)
 
--- The bow follows a quarter of a circle during the turn; the temporal point
--- interpolates it linearly, the restriction to the instant gives the exact one.
 SELECT ST_AsText(valueAtTimestamp(bodyPointTrajectory(Body,
     geometry 'Point(10 0)'), '2001-01-01 08:01:30'), 3) AS Bow,
   ST_AsText(valueAtTimestamp(bodyPointTrajectory(atTime(Body,
     timestamptz '2001-01-01 08:01:30'), geometry 'Point(10 0)'),
     '2001-01-01 08:01:30'), 3) AS ExactBow
 FROM Ship;
--- POINT(65 5) | POINT(67.071 7.071)
+-- POINT(65 5)|POINT(67.071 7.071)
 
 SELECT round(nearestApproachDistance(Body, Buoy), 2) AS Dist,
   getTimestamp(nearestApproachInstant(Body, Buoy)) AS Time,
   ST_AsText(shortestLine(Body, Buoy), 2) AS Line,
-  round(nearestApproachDistance(Body::tgeompoint, Buoy), 2)
-    AS CenterDist
+  round(nearestApproachDistance(Body::tgeompoint, Buoy), 2)  AS CenterDist
 FROM Ship, (SELECT geometry 'Point(80 30)' AS Buoy) AS B;
-/* 25.62 | 2001-01-01 08:01:26.407125+00 | LINESTRING(65.79 8.69,80 30) |
-   36.06 */
+-- 25.62|2001-01-01 08:01:26.407125+00|LINESTRING(65.79 8.69,80 30)|36.06
 
 
 -------------------------------------------------------------------------------
--- Distance Between Moving Objects
+-- Distance
 -------------------------------------------------------------------------------
 
 SELECT trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
-    [Pose(Point(0 0),0)@2026-01-01, Pose(Point(10 0),0)@2026-01-02]'
-  |=| geometry 'Point(5 4)' AS Dist;
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]' |=|
+  geometry 'Point(5 4)';
 -- 3
+
+SELECT eDwithin(trgeometry 'Polygon((0 0,2 0,2 1,0 1,0 0));
+  [Pose(Point(0 0),0)@2001-01-01, Pose(Point(10 0),0)@2001-01-02]',
+  geometry 'Point(5 4)', 3.5);
+-- t
