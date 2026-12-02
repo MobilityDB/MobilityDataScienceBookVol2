@@ -221,9 +221,12 @@ public class FlightsWalk {
         return MeosOpsFreeGeo.geogpoint_make2d(4326, lon, lat);
     }
 
+    /** The WKB variant of little endian, WKB_NDR of MEOS, which geo_as_ewkb extends itself */
+    static final byte WKB_NDR = 0x08;
+
     /** The serialized form of a MEOS point, its extended WKB in little endian */
     static byte[] serialize(Pointer gs) {
-        return MeosOpsGeo.geo_as_ewkb(gs, "NDR");
+        return MeosOpsGeo.geo_as_ewkb(gs, WKB_NDR);
     }
 
     /**
