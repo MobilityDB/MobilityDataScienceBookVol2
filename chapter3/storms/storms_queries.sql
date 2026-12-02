@@ -48,7 +48,7 @@ SELECT
   round(nearestApproachDistance(tgeography 'SRID=4326;[Polygon((4.35 50.84,
     4.40 50.84,4.40 50.88,4.35 50.84))@2001-01-01, Point(4.37 50.85)@2001-01-02]',
     geography 'Point(4.45 50.84)'), 1) AS Geodetic;
--- 0.0500 | 3521.9
+-- 0.05 | 3521.9
 
 -- The SRID of a wind field before and after each conversion
 SELECT srid(Storm), srid(Storm::tgeometry), srid(transform(Storm::tgeometry, 32617))
