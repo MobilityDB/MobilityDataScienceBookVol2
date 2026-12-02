@@ -108,7 +108,7 @@ def bind(stmt, p):
 
 
 text = open(path, encoding='utf-8').read()
-print(".bail on\n.mode markdown\n.timer on\nINSTALL spatial FROM core_nightly;\nLOAD spatial;\n"
+print(".bail on\n.mode markdown\n.timer on\nINSTALL spatial;\nLOAD spatial;\n"
       "LOAD '${MOBILITYDUCK_EXTENSION}';\nSET TimeZone = 'UTC';")
 print(f"CREATE OR REPLACE VIEW trips AS\nSELECT * FROM read_parquet('${{LAKEHOUSE_RUN}}/"
       f"{layout_glob(layout)}', union_by_name = true);")

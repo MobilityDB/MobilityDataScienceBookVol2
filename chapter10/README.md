@@ -26,7 +26,7 @@ The run directory it writes, `data/stage/planar/2026-01-01_2026-02-01` of the ch
 layout `L0` and the daily layouts such as `L3`; the scripts of this directory read it as
 `$LAKEHOUSE_RUN`, and the checkout as `$LAKEHOUSE`.
 
-The listings of the chapter run in the DuckDB shell v1.5.5 with the MobilityDuck extension, as in
+The listings of the chapter run in the DuckDB shell v1.5.6 with the MobilityDuck extension, as in
 chapter 7 (`MOBILITYDUCK_EXTENSION` names the extension, `DUCKDB` the shell):
 
 | File | What it reproduces |

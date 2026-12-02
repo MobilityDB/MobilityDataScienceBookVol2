@@ -34,11 +34,11 @@
 --
 -- ${LAKEHOUSE_RUN} is the run directory that benchmark/reproduce.sh of MobilityLakehouse
 -- writes for January 2026 (data/stage/planar/2026-01-01_2026-02-01), holding L0/ and
--- layouts_daily/L3/. Run with the DuckDB v1.5.5 shell through envsubst, as the README says.
+-- layouts_daily/L3/. Run with the DuckDB v1.5.6 shell through envsubst, as the README says.
 -------------------------------------------------------------------------------
 .bail on
 .mode markdown
-INSTALL spatial FROM core_nightly;
+INSTALL spatial;
 LOAD spatial;
 LOAD '${MOBILITYDUCK_EXTENSION}';
 SET TimeZone = 'UTC';
