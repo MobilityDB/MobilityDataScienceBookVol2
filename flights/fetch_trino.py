@@ -21,6 +21,7 @@
 # AN "AS IS" BASIS, AND UNIVERSITE LIBRE DE BRUXELLES HAS NO OBLIGATIONS TO
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
+
 """Rebuild the flights data of the book from the historical database of the OpenSky Network.
 
 The day of the book, Sunday, March 1, 2026, is read from the table state_vectors_data4 of the
