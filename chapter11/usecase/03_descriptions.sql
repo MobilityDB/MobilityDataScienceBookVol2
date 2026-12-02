@@ -80,9 +80,9 @@ WITH Local AS (
         WHEN c.SOG < 0.5 THEN 'anchored'
         WHEN c.SOG < 3 THEN 'slow_transit'
         ELSE 'transiting' END END AS Phase,
-    round((c.PortDist / 1852)::numeric, 2) AS PortNm,
-    round(((c.Heading - c.COG + 180) - 360 * floor((c.Heading - c.COG + 180) / 360) - 180)
-      ::numeric, 2) AS Leeway
+    round(c.PortDist / 1852, 2) AS PortNm,
+    round(((c.Heading - c.COG + 180) - 360 * floor((c.Heading - c.COG + 180) / 360) - 180), 2)
+      AS Leeway
   FROM PointContext c ),
 Slots AS (
   SELECT l.*, extract(isodow FROM LocalT)::int - 1 AS Dow, extract(hour FROM LocalT)::int AS Hour,
@@ -107,8 +107,8 @@ Slots AS (
   FROM Local l )
 SELECT GapId, PointIdx, concat_ws(' ',
   format('[AGENT]: %s, %s, draught %s, speed over ground: %s kn.', Mode, Phase,
-    coalesce(round(Draught::numeric, 1)::text, 'unknown'),
-    coalesce(round(SOG::numeric, 1)::text, 'unknown')),
+    coalesce(round(Draught, 1)::text, 'unknown'),
+    coalesce(round(SOG, 1)::text, 'unknown')),
   format('[CORRIDOR]: %s, %s.', coalesce(SeaArea, 'open sea'),
     CASE WHEN InTSS THEN format('inside traffic separation scheme (name: %s)',
       coalesce(nullif(TSS, ''), 'unknown'))
@@ -124,17 +124,17 @@ SELECT GapId, PointIdx, concat_ws(' ',
          ELSE 'not within a marine protected area' END),
   format('[BEHAVIORAL_PHASE]: %s, %s, heading %s%s, navigational status: %s.',
     replace(Phase, '_', ' '),
-    coalesce(round(SOG::numeric, 1) || ' kn', 'unknown speed'), HeadCard,
+    coalesce(round(SOG, 1) || ' kn', 'unknown speed'), HeadCard,
     CASE WHEN abs(Leeway) > 10 THEN format(', leeway %s%s degrees',
       CASE WHEN Leeway > 0 THEN '+' ELSE '' END, round(Leeway)) ELSE '' END,
     coalesce(nullif(lower(trim(NavigationalStatus)), ''), 'unknown')),
   format('[ENVIRONMENT]: %s, current data unavailable.',
-    coalesce('waves ' || round(Waves::numeric, 1) || ' m', 'wave height unknown')),
+    coalesce('waves ' || round(Waves, 1) || ' m', 'wave height unknown')),
   format('[TEMPORAL]: %s, %s:00, %s, %s.',
     (ARRAY['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
       'Sunday'])[Dow + 1], lpad(Hour::text, 2, '0'), Tod, Season),
   format('[SPATIAL_CONTEXT]: %s.', concat_ws(', ',
-    coalesce('water depth ' || round(Depth::numeric) || ' m', 'water depth unknown'),
+    coalesce('water depth ' || round(Depth) || ' m', 'water depth unknown'),
     'geohash ' || ST_GeoHash(GeomLonLat, 7)))) AS Description
 FROM Slots;
 ALTER TABLE PointDescriptor ADD PRIMARY KEY (GapId, PointIdx);
