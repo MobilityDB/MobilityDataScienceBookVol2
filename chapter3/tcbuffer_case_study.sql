@@ -82,7 +82,7 @@ ORDER BY Vessels DESC LIMIT 3;
 SELECT maxValue(tCount(Heard)) AS MaxVessels,
   startTimestamp(atMax(tCount(Heard))) AS AtTime
 FROM Exposure WHERE AreaId = 122;
--- 27 | 2026-01-20 17:45:05.643419+00
+-- 27 | 2026-01-20 17:45:05.64342+00
 
 WITH Heard AS (
   SELECT AreaId, spansetUnion(Heard) AS Heard
@@ -143,4 +143,4 @@ SELECT MMSI1, MMSI2, duration(Overlap) AS Overlap
 FROM Encounter
 WHERE TripDist > 5000
 ORDER BY duration(Overlap) DESC LIMIT 1;
--- 273277840 | 319114200 | 20:45:27.579949
+-- 273277840 | 319114200 | 20:45:27.579944

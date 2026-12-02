@@ -48,9 +48,9 @@ WHERE v.MMSI = 219000407 AND v.Noise && stbox(n.Geom)
   AND eIntersects(n.Geom, v.Noise)
 ORDER BY 3 DESC
 LIMIT 3;
--- 70  | U                           | 07:21:02.112344
--- 14  | Havet omkring Nordre Rønner | 07:07:23.342239
--- 129 | N                           | 07:05:57.769052
+-- 70  | U                           | 07:21:02.112331
+-- 14  | Havet omkring Nordre Rønner | 07:07:23.342232
+-- 129 | N                           | 07:05:57.76905
 
 \echo == 1.3 vessels whose noise reaches area 14 while their trajectory does not enter it
 SELECT COUNT(*) AS Vessels
@@ -64,7 +64,7 @@ SELECT numSpans(whenTrue(tDwithin(a.Noise, b.Noise, 10000))) AS Periods,
   duration(whenTrue(tDwithin(a.Noise, b.Noise, 10000))) AS Duration
 FROM Ships a, Ships b
 WHERE a.MMSI = 220323000 AND b.MMSI = 219000407;
--- 2 | 00:10:52.414055
+-- 2 | 00:10:52.414053
 
 \echo == 1.5 area swept by a circular buffer of radius 1 moving 10 units
 SELECT round(ST_Area(traversedArea(tcbuffer(
@@ -82,7 +82,7 @@ SELECT round(radius(valueAtTimestamp(Tcb, '2001-01-02')), 2) AS Radius,
   round(ST_Area(geometry(valueAtTimestamp(Tcb, '2001-01-02'))), 4)
     AS Area
 FROM T;
--- 2.00 | 12.5611
+-- 2 | 12.5611
 
 \echo == 2.2 temporal distance of a moving buffer to a point, with its turning point
 SELECT round(tcbuffer '[Cbuffer(Point(0 0), 1)@2001-01-01,
@@ -105,7 +105,7 @@ WITH T(Area) AS (
     Cbuffer(Point(1 0), 3)@2001-01-02]', true) )
 SELECT ST_AsText(Area), round(ST_Area(Area), 4) AS Area
 FROM T;
--- CURVEPOLYGON(CIRCULARSTRING(-2 0,4 0,-2 0)) | 28.2624
+-- CURVEPOLYGON(COMPOUNDCURVE(CIRCULARSTRING(-2 0,4 0,-2 0))) | 28.2624
 
 -- Exercise 4: the table Exposure and the table Vessels
 
