@@ -107,16 +107,16 @@ layers += [{'type': 'line', 'file': save('scene_paths', paths),
            dict(TRACK, file=save('scene_egopath', ego_path), width=0.5)]
 figure('nus_scene.pdf', bbox(ego_path, *fcs, pad=0.05, aspect=1.3), layers)
 
-# He ground swept by every object of a parking-lot scene
+# The ground swept by every object of a parking-lot scene
 print('nus_swept')
 sid, tmid, xf = scene('scene-0655', 'boston-seaport')
-cur.execute("""SELECT o.Category, round((ST_Area(traversedArea(o.Trip, true)) /
+cur.execute("""SELECT o.Category, round((ST_Area(traversedArea(force2D(o.Trip), true)) /
   ST_Area(o.Trip::geometry))::numeric, 1) r FROM ObjectTrip o WHERE o.SceneId = %s
   ORDER BY r DESC LIMIT 6""", (sid,))
 print('  top ratios', cur.fetchall())
 layers, fcs = [], []
 for gname, cond, fill, stroke in GROUPS:
-    fc = collection(cur, f"""SELECT {G.format('traversedArea(o.Trip, true)')}
+    fc = collection(cur, f"""SELECT {G.format('traversedArea(force2D(o.Trip), true)')}
       FROM ObjectTrip o WHERE o.SceneId = %s AND {cond}""", (sid,), xf)
     fcs.append(fc)
     layers.append({'type': 'polygon', 'file': save(f'swept_{gname}', fc),
@@ -127,7 +127,7 @@ for gname, cond, fill, stroke in GROUPS:
 # than ten minutes, the pieces three seconds (on the objects of the scene, the two agree to the
 # hundredth of a square meter)
 ego_swept = collection(cur, f"""SELECT {G.format(
-  'ST_Union(ST_CurveToLine(traversedArea(atTime(e.Trip, sp), true), 64))')}
+  'ST_Union(ST_CurveToLine(traversedArea(force2D(atTime(e.Trip, sp)), true), 64))')}
   FROM (SELECT Body AS Trip FROM EgoBody WHERE SceneId = %s) e,
   unnest(splitEachNSpans(e.Trip, 64)) sp""", (sid,), xf)
 layers.append({'type': 'polygon', 'file': save('swept_ego', ego_swept),

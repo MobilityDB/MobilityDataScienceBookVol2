@@ -35,6 +35,9 @@
 -- Last run against PostgreSQL 18.1, PostGIS 3.6.1, MobilityDB 1.4.
 -------------------------------------------------------------------------------
 
+-- The instants of the queries are in UTC, as the timestamps of nuScenes
+SET TimeZone = 'UTC';
+
 
 -------------------------------------------------------------------------------
 -- The Vehicle as a Temporal Pose
@@ -75,15 +78,19 @@ WHERE force2D(e.Body) |=| force2D(o.Trip) < 1.0
 ORDER BY Clearance;
 -- scene-0061  movable_object.trafficcone  0.7198346541940253
 -- scene-0757  vehicle.truck               0.7227603591356611
--- scene-1100  vehicle.car                 0.7259178622020451
+-- scene-1100  vehicle.car                 0.7259170633570573
 -- scene-1094  vehicle.car                 0.7346497138100466
 -- ...
 
-SELECT InstanceId, Category,
-  ST_Area(traversedArea(Trip, true)) AS Swept,
-  ST_Area(traversedArea(Trip, true)) / ST_Area(Trip::geometry) AS Ratio
-FROM ObjectTrip
+-- The ground swept by each object relative to its footprint; force2D projects each object to
+-- the ground, as for the clearance
+SELECT s.Name, InstanceId, Category,
+  ST_Area(traversedArea(force2D(Trip), true)) AS Swept,
+  ST_Area(traversedArea(force2D(Trip), true)) / ST_Area(Trip::geometry) AS Ratio
+FROM ObjectTrip o JOIN Scene s ON s.SceneId = o.SceneId
 ORDER BY Ratio DESC;
+-- scene-1077  437fe13d66554c51b1ea89f940e5bf4b  vehicle.car  864.3637099407966  88.71221181851419
+-- ...
 
 
 -------------------------------------------------------------------------------
@@ -95,14 +102,15 @@ SELECT ST_AsText(applyPose(ST_MakePoint(12.4, -1.8, 0.3),
     valueAtTimestamp(e.Trip, timestamptz '2018-07-24 03:28:48'))))
 FROM SensorMount s JOIN EgoTrip e USING (SceneId)
 WHERE s.Channel = 'LIDAR_TOP';
--- POINT Z (338.685 670.422 2.241)
+-- POINT Z (398.865 1182.88 2.438)
 
 SELECT o.InstanceId, o.Category, ST_AsText(applyPose(
   valueAtTimestamp(o.Trip, timestamptz '2018-07-24 03:28:48'),
   poseInverse(applyPose(s.Mounting,
     valueAtTimestamp(e.Trip, timestamptz '2018-07-24 03:28:48')))))
 FROM ObjectTrip o, SensorMount s, EgoTrip e
-WHERE s.Channel = 'CAM_FRONT' AND o.SceneId = e.SceneId;
+WHERE s.Channel = 'CAM_FRONT' AND o.SceneId = e.SceneId AND
+  s.SceneId = e.SceneId;
 
 
 -------------------------------------------------------------------------------
