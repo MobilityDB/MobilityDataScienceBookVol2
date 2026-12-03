@@ -109,3 +109,27 @@ SELECT v.Name, round((s.Trip |=| f.A)::numeric) AS DistA,
 FROM ShipsRigid s JOIN Vessels v USING (MMSI), Farm f
 WHERE v.Name IN ('ANHOLT', 'ANHOLT WIND', 'DJURS WIND')
 ORDER BY v.Name;
+
+-------------------------------------------------------------------------------
+-- The end of the breakwater of the port of Helsingborg: the vessel whose hull
+-- comes closest to it, its length and the distance from its antenna to its
+-- stern, the distance from its antenna at the instant its hull comes closest,
+-- the nearest approach of its antenna over the day, and the rank of that
+-- approach among the antennas of all the vessels
+-------------------------------------------------------------------------------
+
+CREATE TEMP TABLE Breakwater AS
+SELECT MMSI, Trip |=| geometry 'SRID=25832;Point(729493 6216766)' AS HullDist,
+  tgeompoint(Trip) |=| geometry 'SRID=25832;Point(729493 6216766)' AS AntennaDist,
+  getTimestamp(nearestApproachInstant(Trip,
+    geometry 'SRID=25832;Point(729493 6216766)')) AS HullTime
+FROM ShipsRigid;
+
+SELECT b.MMSI, v.Name, v.Length, v.SizeB AS AntennaToStern,
+  round(b.HullDist::numeric, 2) AS HullDist, b.HullTime,
+  round(ST_Distance(valueAtTimestamp(tgeompoint(s.Trip), b.HullTime),
+    geometry 'SRID=25832;Point(729493 6216766)')::numeric) AS AntennaAtHullTime,
+  round(b.AntennaDist::numeric, 2) AS AntennaDist,
+  (SELECT COUNT(*) FROM Breakwater a WHERE a.AntennaDist <= b.AntennaDist) AS AntennaRank
+FROM Breakwater b JOIN Vessels v USING (MMSI) JOIN ShipsRigid s USING (MMSI)
+ORDER BY b.HullDist LIMIT 1;
