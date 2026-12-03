@@ -42,7 +42,7 @@ ORDER BY s.Line;
 \echo == 5.2 ping of each survey line with the most soundings, and when it was emitted
 \echo == (503 | 2019-05-14 10:42:30.07847+00, 502 | 2019-10-22 08:54:54.425476+00)
 SELECT Line, maxValue(n) AS MaxSoundings, startTimestamp(atMax(n)) AS Ping
-FROM (SELECT Line, tnpoints(Swath) AS n FROM Swaths GROUP BY Line) t
+FROM (SELECT Line, tNumPoints(Swath) AS n FROM Swaths GROUP BY Line) t
 ORDER BY Line;
 
 \echo == 5.3 share of the swath of each survey line within 10 m of the track (43.0, 44.8)

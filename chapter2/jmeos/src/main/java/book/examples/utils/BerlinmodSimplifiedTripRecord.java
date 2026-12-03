@@ -66,9 +66,9 @@ public class BerlinmodSimplifiedTripRecord extends TripRecord{
 			auxi.trip = temporal_from_hexwkb(aLine[colsPoistions.get(4)]);
 			
 			// Douglas-Pecker algorithm
-			auxi.simplifiedTripDP = temporal_simplify_dp(auxi.trip, DELTA_DISTANCE, false);
+			auxi.simplifiedTripDP = temporal_douglas_peucker_simplify(auxi.trip, DELTA_DISTANCE, false);
             // Synchronized Euclidean Distance simplification (synchronize = true)
-            auxi.simplifiedTripSed = temporal_simplify_dp(auxi.trip, DELTA_DISTANCE, true);
+            auxi.simplifiedTripSed = temporal_douglas_peucker_simplify(auxi.trip, DELTA_DISTANCE, true);
 			
 			return auxi;
 		}

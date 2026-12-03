@@ -49,12 +49,12 @@ ogr2ogr -f GPKG -a_srs EPSG:25832 -nlt POINT soundings_points.gpkg "$PG" -nln po
    FROM Swaths, points(atGeometry(Swath,
      ST_MakeEnvelope(702993.5, 6008575.5, 702996.5, 6008578.5, 25832))) p"
 # The soundings that each ping put into the square, from the aggregate
-# tnpoints, as the seconds since the first ping of the line that sounded the
+# tNumPoints, as the seconds since the first ping of the line that sounded the
 # square and the number of soundings, one file per survey.
 for day in 20190514 20191022; do
   psql -X -q -c "\\copy (
     WITH n AS (
-      SELECT unnest(instants(tnpoints(atGeometry(Swath,
+      SELECT unnest(instants(tNumPoints(atGeometry(Swath,
         ST_MakeEnvelope(702990, 6008572, 703000, 6008582, 25832))))) AS i
       FROM Swaths WHERE left(Line, 8) = '$day' )
     SELECT round(extract(epoch FROM getTimestamp(i) -

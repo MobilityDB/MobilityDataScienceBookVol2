@@ -125,7 +125,7 @@ FROM Tracks t JOIN Sounded s ON s.Line = t.Line
 ORDER BY t.Line;
 
 \echo == Query: the most soundings a ping of each line put into the square (294, 349)
-SELECT Line, maxValue(tnpoints(atGeometry(Swath,
+SELECT Line, maxValue(tNumPoints(atGeometry(Swath,
   ST_MakeEnvelope(702990, 6008572, 703000, 6008582, 25832)))) AS MaxPerPing
 FROM Swaths
 GROUP BY Line ORDER BY Line;

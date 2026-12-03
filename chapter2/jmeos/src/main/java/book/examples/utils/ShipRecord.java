@@ -29,7 +29,7 @@ import static functions.GeneratedFunctions.geogpoint_make2d;
 import static functions.GeneratedFunctions.tfloatinst_make;
 import static functions.GeneratedFunctions.tpointinst_make;
 import static functions.GeneratedFunctions.tsequence_make;
-import static functions.GeneratedFunctions.temporal_simplify_dp;
+import static functions.GeneratedFunctions.temporal_douglas_peucker_simplify;
 import static functions.GeneratedFunctions.temporal_out;
 import static functions.GeneratedFunctions.tspatial_as_ewkt;
 import java.util.ArrayList;
@@ -86,7 +86,7 @@ public class ShipRecord {
     	
         // Douglas-Peucker simplification (synchronize = true)
     	// Not only the spatial distance is being used.
-    	auxi.simplifiedTrip = temporal_simplify_dp(auxi.trip, DELTA_DISTANCE, true);
+    	auxi.simplifiedTrip = temporal_douglas_peucker_simplify(auxi.trip, DELTA_DISTANCE, true);
     	
 //   	System.out.println(auxi.getSOGAsString());
  		return auxi;
