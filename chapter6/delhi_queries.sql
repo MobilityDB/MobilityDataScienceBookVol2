@@ -413,32 +413,24 @@ WHERE s.CellSeq[g.Pos] = s.CellSeq[g.Pos + 2]
 */
 
 -- Continuous version
-WITH Meets(TripId, Name, AtTimestamp) AS (
-  SELECT t.TripId, d.Name,
-    lower(unnest(spans(whenTrue(tIntersects(t.Trip,
-    d.Boundary)))))
-  FROM Trips t, Districts d WHERE eIntersects(t.Trip, d.Boundary)
-    ORDER BY t.TripId, d.Name ),
+WITH Touches(TripId, Name, AtTime) AS (
+  SELECT t.TripId, d.Name, unnest(spans(whenTrue(tIntersects(t.Trip, d.Geom))))
+  FROM Trips t, Districts d WHERE eIntersects(t.Trip, d.Geom) ),
 ContainedBy(TripId, Name, AtTime) AS (
-  SELECT t.TripId, d.Name, unnest(spans(whenTrue(tContains(d.Geom,
-    t.Trip))))
-  FROM Trips t, Districts d WHERE eIntersects(t.Trip, d.Geom)
-    ORDER BY t.TripId, d.Name )
-SELECT m1.TripId, m1.Name, m1.AtTimestamp AS EnterTime,
-  c.AtTime AS InsideTime,
-  m2.AtTimestamp AS LeaveTime FROM Meets m1, ContainedBy c,
-    Meets m2
-WHERE m1.TripId = c.TripId AND m1.Name = c.Name
-  AND m2.TripId = c.TripId AND m2.Name = c.Name AND
-  m1.AtTimestamp = lower(c.AtTime)
-    AND m2.AtTimestamp = upper(c.AtTime)
-    ORDER BY m1.TripId, m1.Name;
-/* 4 | Shahdara | 2020-11-03 10:53:57.4809 | (2020-11-03
-  10:53:57.4809 ,
-  2020-11-03 11:37:55.6363) | 2020-11-03 11:37:55.6363
-  4 | Shahdara | 2020-11-03 11:38:25.94 | (2020-11-03
-    11:38:25.9401,
-    2020-11-03 11:44:14.89857) | 2020-11-03 11:44:14.89 */
+  SELECT t.TripId, d.Name, unnest(spans(whenTrue(tContains(d.Geom, t.Trip))))
+  FROM Trips t, Districts d WHERE eIntersects(t.Trip, d.Geom) )
+SELECT g.TripId, g.Name, lower(g.AtTime) AS EnterTime,
+  (array_agg(c.AtTime))[1] AS InsideTime, upper(g.AtTime) AS LeaveTime
+FROM Touches g, ContainedBy c, Trips t
+WHERE g.TripId = c.TripId AND g.Name = c.Name AND g.AtTime @> c.AtTime AND
+  t.TripId = g.TripId AND startTimestamp(t.Trip) < lower(g.AtTime) AND
+  upper(g.AtTime) < endTimestamp(t.Trip)
+GROUP BY g.TripId, g.Name, g.AtTime HAVING COUNT(*) = 1
+ORDER BY g.TripId, g.Name, EnterTime;
+/* 4 | Shahdara | 2020-11-03 10:53:57.480938 | [2020-11-03 10:53:57.480938,
+    2020-11-03 11:37:55.63636) | 2020-11-03 11:37:55.63636
+  4 | Shahdara | 2020-11-03 11:38:25.940171 | [2020-11-03 11:38:25.940171,
+    2020-11-03 11:44:14.89857) | 2020-11-03 11:44:14.89857 */
 
 -------------------------------------------------------------------------------
 

@@ -249,28 +249,27 @@ instants of contact with the boundary, and whenTrue returns them exactly.
 -- Overlapping patterns
 DROP TABLE IF EXISTS TQ15_Over;
 CREATE TABLE TQ15_Over AS
-WITH Meets(TripId, Name, AtTimestamp) AS (
+WITH Touches(TripId, Name, AtTime) AS (
   SELECT t.TripId, d.Name,
-    lower(unnest(spans(whenTrue(tIntersects(t.Trip, d.Boundary)))))
+    unnest(spans(whenTrue(tIntersects(t.Trip, d.Geom))))
   FROM Trips t, Districts d
-  WHERE eIntersects(t.Trip, d.Boundary)
-  ORDER BY t.TripId, d.Name ),
+  WHERE eIntersects(t.Trip, d.Geom) ),
 ContainedBy(TripId, Name, AtTime) AS (
   SELECT t.TripId, d.Name,
     unnest(spans(whenTrue(tContains(d.Geom, t.Trip))))
   FROM Trips t, Districts d
-  WHERE eIntersects(t.Trip, d.Geom)
-  ORDER BY t.TripId, d.Name )
-SELECT m1.TripId, m1.Name, m1.AtTimestamp AS EnterTime, c.AtTime AS InsideTime,
-  m2.AtTimestamp AS LeaveTime
-FROM Meets m1, ContainedBy c, Meets m2
-WHERE m1.TripId = c.TripId AND m1.Name = c.Name AND
-  m2.TripId = c.TripId AND m2.Name = c.Name AND
-  m1.AtTimestamp = lower(c.AtTime) AND m2.AtTimestamp = upper(c.AtTime)
-ORDER BY m1.TripId, m1.Name;
+  WHERE eIntersects(t.Trip, d.Geom) )
+SELECT g.TripId, g.Name, lower(g.AtTime) AS EnterTime,
+  (array_agg(c.AtTime))[1] AS InsideTime, upper(g.AtTime) AS LeaveTime
+FROM Touches g, ContainedBy c, Trips t
+WHERE g.TripId = c.TripId AND g.Name = c.Name AND g.AtTime @> c.AtTime AND
+  t.TripId = g.TripId AND startTimestamp(t.Trip) < lower(g.AtTime) AND
+  upper(g.AtTime) < endTimestamp(t.Trip)
+GROUP BY g.TripId, g.Name, g.AtTime HAVING COUNT(*) = 1
+ORDER BY g.TripId, g.Name, EnterTime;
 
--- SELECT 12551
--- Time: 68901.744 ms (01:08.902)
+-- SELECT 12792
+-- Time: 250268.324 ms (04:10.268)
 
 /* The five predicates of the development are read off two temporal Booleans.
  * The Disjoint at both ends needs no test: the trip is outside the district
