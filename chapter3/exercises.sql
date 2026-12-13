@@ -49,8 +49,8 @@ WHERE v.MMSI = 219000407 AND v.Noise && stbox(n.Geom)
 ORDER BY 3 DESC
 LIMIT 3;
 -- 70  | U                           | 07:21:02.112331
--- 14  | Havet omkring Nordre Rønner | 07:07:23.342232
--- 129 | N                           | 07:05:57.76905
+-- 14  | Havet omkring Nordre Rønner | 07:07:23.342236
+-- 129 | N                           | 07:05:57.769054
 
 \echo == 1.3 vessels whose noise reaches area 14 while their trajectory does not enter it
 SELECT COUNT(*) AS Vessels
