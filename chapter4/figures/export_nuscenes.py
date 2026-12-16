@@ -36,7 +36,8 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from figlib import OUT, connect, collection, save, bbox, figure, write_spec, TRACK
 
-plt.rcParams.update({'font.size': 8, 'axes.labelsize': 8,
+plt.rcParams.update({'pdf.fonttype': 42,  # TrueType, never Type 3, in the PDFs of the book
+                     'font.size': 8, 'axes.labelsize': 8,
   'xtick.labelsize': 7, 'ytick.labelsize': 7})
 R_EARTH = 6378137.0
 # Map origins of the nuScenes global frames (nuscenes-devkit export_poses.py)

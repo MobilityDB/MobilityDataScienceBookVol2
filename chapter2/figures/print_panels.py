@@ -45,6 +45,9 @@ matplotlib.rcParams.update({
     "pgf.rcfonts": False,
     "pgf.preamble": r"\usepackage[T1]{fontenc}\usepackage{lmodern}",
     "font.family": "serif",
+    # A rasterized artist (the thousands of trips of a tiling) prints at 600 dpi, the resolution
+    # Springer asks for figures that combine an image with lines and text
+    "savefig.dpi": 600,
 })
 PAD = 1.5 * PT                     # white space around the drawn content
 

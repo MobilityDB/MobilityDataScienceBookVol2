@@ -44,7 +44,7 @@ DB, OUT = sys.argv[1], sys.argv[2]
 PSQL = ["psql", "-X", "-At", "-v", "ON_ERROR_STOP=1", "-d", DB]
 DPI = 300
 LAND, WATER, BORDER = "#f2efe9", "#aad3df", "#a29cb4"
-WIDTH = 1242                     # 300 dpi pixels of the printed width of the maps
+WIDTH = round(332.89723 / 72.27 * DPI)  # 300 dpi pixels of \textwidth, the printed width of the maps
 EXTENT = [-105.0, 11.1186, 6.5, 60.5]
 SIZE = [WIDTH, round(WIDTH * (EXTENT[3] - EXTENT[2]) / (EXTENT[1] - EXTENT[0]))]
 
