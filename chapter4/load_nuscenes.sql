@@ -34,7 +34,8 @@
 -- Usage, with the directory holding the JSON files (for the mini release,
 -- <root>/v1.0-mini):
 --
---   psql -d mobilitydb -v dir=/path/to/v1.0-mini -f load_nuscenes.sql
+--   createdb nuscenes
+--   psql -d nuscenes -v dir=/path/to/v1.0-mini -f load_nuscenes.sql
 --
 -- pg_read_file reads on the SERVER, so the files must be readable by the
 -- server process and the role needs pg_read_server_files (a superuser has
@@ -50,6 +51,10 @@
 -------------------------------------------------------------------------------
 
 \set ON_ERROR_STOP on
+
+-- CREATE EXTENSION installs MobilityDB with PostGIS, as load_soundings.sql of
+-- chapter 3 does.
+CREATE EXTENSION IF NOT EXISTS mobilitydb CASCADE;
 
 -------------------------------------------------------------------------------
 -- 1. Staging: one row per JSON file, the whole file as a single jsonb value

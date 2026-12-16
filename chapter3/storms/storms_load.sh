@@ -45,6 +45,10 @@ DB=${2:?usage: storms_load.sh <year> <database> [<basin>] [<directory>]}
 BASIN=${3:-al}
 DIR=${4:-./data/${BASIN}${YEAR}}
 
+# CREATE EXTENSION installs MobilityDB with PostGIS, whose geometry type the
+# tables of shp2pgsql need, as load_soundings.sql of soundings does.
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "CREATE EXTENSION IF NOT EXISTS mobilitydb CASCADE"
+
 for kind in pts:Points lin:Lines radii:Radii windswath:Swath; do
   suffix=${kind%%:*}
   table=${kind#*:}${YEAR}
