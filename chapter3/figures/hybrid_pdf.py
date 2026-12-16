@@ -35,8 +35,9 @@ import render_map as rm
 from qgis.core import (QgsApplication, QgsMapSettings, QgsMapRendererCustomPainterJob,
     QgsCoordinateReferenceSystem, QgsRectangle, QgsProject, QgsCoordinateTransform, QgsVectorTileLayer,
     QgsRasterLayer)
-from qgis.PyQt.QtCore import QSize, QSizeF, QMarginsF, QRectF
-from qgis.PyQt.QtGui import QColor, QPainter, QPdfWriter, QPageSize, QFontDatabase, QImage
+from qgis.PyQt.QtCore import Qt, QSize, QSizeF, QMarginsF, QRectF
+from qgis.PyQt.QtGui import (QColor, QPainter, QPdfWriter, QPageSize, QFontDatabase, QImage, QFont,
+                             QFontMetricsF, QPainterPath, QPen)
 
 job = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]
 app = QgsApplication([], False); app.initQgis()
@@ -76,6 +77,37 @@ for l in layers:
                 sl = st.symbol().symbolLayer(0)
                 sl.setStrokeWidth(max(sl.strokeWidth(), 0.2))
         l.renderer().setStyles(styles)
+
+
+
+def draw_text(painter, t):
+    """Draw the text t["text"] as vectors at the point (t["x"], t["y"]) of the map, in the CRS of the
+    job, on the side t["anchor"] of the point ("above", "left" or "right") at t["gap"] points from
+    it, in the font t["font"] of t["size"] points, black with a thin halo of the land color: the
+    #draw_text of storms_qgis_map.py, which drew the texts of the maps of this chapter."""
+    ex = ms.extent()
+    px = (t["x"] - ex.xMinimum()) / ex.width() * w
+    py = (ex.yMaximum() - t["y"]) / ex.height() * h
+    font = QFont(t.get("font", "Arial"))
+    # A path takes the font in device pixels, so the size in points is converted at the dpi
+    font.setPixelSize(round(t.get("size", 10) / 72 * dpi))
+    fm = QFontMetricsF(font, pdf)
+    tw, asc, desc = fm.horizontalAdvance(t["text"]), fm.ascent(), fm.descent()
+    gap = t.get("gap", 2) / 72 * dpi
+    anchor = t.get("anchor", "above")
+    if anchor == "above":
+        bx, by = px - tw / 2, py - gap - desc
+    elif anchor == "left":
+        bx, by = px - gap - tw, py + (asc - desc) / 2
+    else:
+        bx, by = px + gap, py + (asc - desc) / 2
+    path = QPainterPath()
+    path.addText(bx, by, font, t["text"])
+    painter.setRenderHint(QPainter.Antialiasing, True)
+    painter.strokePath(path, QPen(QColor(job.get('land', '#f2efe9')), 0.8 / 72 * dpi, Qt.SolidLine,
+                                  Qt.RoundCap, Qt.RoundJoin))
+    painter.fillPath(path, QColor(t.get("color", "#000000")))
+
 
 # The map: every layer in one job, the land as its background, at the figure's nominal dpi
 ms = QgsMapSettings(); ms.setLayers(list(reversed(layers))); ms.setDestinationCrs(crs)
@@ -127,6 +159,8 @@ else:
         else:
             QgsMapRendererCustomPainterJob(s, p).renderSynchronously()
 p.setRenderHint(QPainter.Antialiasing)
+for t in job.get('texts', []):
+    draw_text(p, t)
 if 'colorbar' in job:
     rm.draw_colorbar(p, job['colorbar'], w, h)
 if 'legend' in job:

@@ -22,8 +22,11 @@
 #
 
 """Write the layers and the QGIS jobs of the three maps of the Atlantic storms of 2024 of Fig.
-storms of chapter 3, which storms_qgis_map.py draws: storms_tpoint (the tracks), storms_tgeo (the
-wind fields) and storms_tcbuffer (the areas the temporal circular buffers traverse).
+storms of chapter 3, storms_tpoint (the tracks), storms_tgeo (the wind fields) and storms_tcbuffer
+(the areas the temporal circular buffers traverse), and of the map of the wind fields of Milton
+over Tampa, storms_tampa, which hybrid_pdf.py draws as vector PDFs. The basemap of each map is the
+ocean, the large lakes and the national borders on land of the OpenStreetMap vector tiles, merged
+into one GeoPackage by extract_base.py of chapter10/figures.
 
 The layers are read from the tables that storms/storms.sql builds with year=2024. The three maps
 share one extent in longitude and latitude (EPSG:4326), which takes in every track, wind field and
@@ -36,15 +39,19 @@ Usage: python3 storms_jobs.py <database> <out>
   psql (PGHOST, PGPORT, PGUSER).
 """
 import json
+import math
 import os
 import subprocess
 import sys
+
+from osgeo import ogr, osr
 
 DB, OUT = sys.argv[1], sys.argv[2]
 PSQL = ["psql", "-X", "-At", "-v", "ON_ERROR_STOP=1", "-d", DB]
 DPI = 300
 LAND, WATER, BORDER = "#f2efe9", "#aad3df", "#a29cb4"
 WIDTH = round(332.89723 / 72.27 * DPI)  # 300 dpi pixels of \textwidth, the printed width of the maps
+PRINT_MM = 332.89723 / 72.27 * 25.4     # \textwidth in millimeters
 EXTENT = [-105.0, 11.1186, 6.5, 60.5]
 SIZE = [WIDTH, round(WIDTH * (EXTENT[3] - EXTENT[2]) / (EXTENT[1] - EXTENT[0]))]
 
@@ -72,26 +79,58 @@ collection(os.path.join(OUT, "tcbuffers.geojson"),
            "row_number() OVER (ORDER BY Radii, substr(StormId, 3, 2)::integer) "
            "FROM Storms2024_tcbuffer")
 
-base = {"type": "shortbread", "water": WATER, "streets": None, "buildings": None,
-        "border": BORDER, "border_style": "solid", "border_width": 0.2, "border_admin_level": 2,
-        "border_land_only": True, "water_min_area": 1e9, "water_lines": False}
+
+
+def basemap(name, crs, extent, width, water_min_area):
+    """The layers of the basemap of a map of the extent in crs printed width pixels wide: the ocean,
+    the water polygons of more than water_min_area square meters and the national borders on land
+    of the OSM Shortbread tiles, merged into the GeoPackage <name>.gpkg by extract_base.py of the
+    figures of chapter 10, as its render_pdfs.sh draws the basemap of a map of a large extent. The
+    tiles are of the coarsest zoom whose pixel is no larger than a printed pixel, and of zoom 5 at
+    least, the first zoom of the water polygons."""
+    src, dst = osr.SpatialReference(), osr.SpatialReference()
+    src.SetFromUserInput(crs)
+    dst.ImportFromEPSG(3857)
+    for ref in (src, dst):
+        ref.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    x0, y0, x1, y1 = osr.CoordinateTransformation(src, dst).TransformBounds(
+        extent[0], extent[2], extent[1], extent[3], 21)
+    zoom = max(5, math.ceil(math.log2(2 * 20037508.342789244 / 256 / ((x1 - x0) / width))))
+    path = os.path.join(OUT, f"{name}.gpkg")
+    subprocess.run([sys.executable, os.path.join(CH10, "extract_base.py"), str(zoom), str(x0),
+                    str(y0), str(x1), str(y1), path, f"water_polygons=way_area > {water_min_area}",
+                    "boundaries=admin_level = 2 AND (maritime IS NULL OR maritime = 0)",
+                    "buildings=", "pier_polygons=", "pier_lines=", "streets="],
+                   check=True, stdout=subprocess.DEVNULL)
+    water = {"color": WATER, "outline_color": WATER, "outline_width": "0.1"}
+    layers = [("ocean", "fill", water), ("water_polygons", "fill", water),
+              ("boundaries", "line", {"line_color": BORDER, "line_width": "0.2"})]
+    # extract_base.py writes no layer of which the extent holds no feature
+    held = {ds.GetLayer(i).GetName() for ds in [ogr.Open(path)] for i in range(ds.GetLayerCount())}
+    return [{"type": "vector", "path": f"{name}.gpkg", "layer": layer, "kind": kind, "style": style}
+            for layer, kind, style in layers if layer in held]
+
+
+CH10 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "chapter10", "figures")
+base = basemap("storms_base", "EPSG:4326", EXTENT, WIDTH, 1e9)
 tracks = [
-    {"path": "tracks.geojson", "kind": "line",
+    {"type": "vector", "path": "tracks.geojson", "kind": "line",
      "style": {"line_color": "#ff0000", "line_width": "0.5", "capstyle": "round",
                "joinstyle": "round"}},
-    {"path": "points.geojson", "kind": "marker",
+    {"type": "vector", "path": "points.geojson", "kind": "marker",
      "style": {"name": "circle", "color": "#ff0000", "outline_color": "#ff0000",
                "outline_width": "0.11", "size": "0.89"}},
 ]
-radii = {"path": "radii.geojson", "kind": "fill",
+radii = {"type": "vector", "path": "radii.geojson", "kind": "fill",
          "style": {"color": "#ffa0a0", "outline_color": "#ff0000", "outline_width": "0.12"}}
-tcbuffers = {"path": "tcbuffers.geojson", "kind": "fill",
+tcbuffers = {"type": "vector", "path": "tcbuffers.geojson", "kind": "fill",
              "style": {"color": "255,60,60,60", "outline_color": "255,0,0,255",
                        "outline_width": "0.15"}}
 for name, layers in (("storms_tpoint", tracks), ("storms_tgeo", tracks + [radii]),
                      ("storms_tcbuffer", tracks + [tcbuffers])):
-    spec = {"output": f"{name}.pdf", "crs": "EPSG:4326", "extent": EXTENT, "size": SIZE,
-            "dpi": DPI, "land": LAND, "basemap_oversample": 8, "layers": [base] + layers}
+    spec = {"output": f"{name}.pdf", "crs": "EPSG:4326",
+            "extent": [EXTENT[0], EXTENT[2], EXTENT[1], EXTENT[3]], "size": SIZE,
+            "dpi": DPI, "land": LAND, "print_width_mm": PRINT_MM, "layers": base + layers}
     json.dump(spec, open(os.path.join(OUT, f"{name}.json"), "w"), indent=1)
 
 # The map of Query 3.1, around Tampa in the UTM zone 17N (EPSG:32617), its layers in longitude
@@ -149,22 +188,21 @@ for label, where, anchor in (("Tampa", (-82.46, 27.95), "right"),
     x, y = utm(*where)
     texts.append({"text": label, "x": x, "y": y, "anchor": anchor, "gap": 3, "size": TEXT})
 tampa = [
-    {"path": "tampa_fields.geojson", "kind": "fill",
+    {"type": "vector", "path": "tampa_fields.geojson", "kind": "fill",
      "style": {"color": "255,60,60,60", "outline_color": "255,0,0,255", "outline_width": "0.15"}},
-    {"path": "tampa_next.geojson", "kind": "fill",
+    {"type": "vector", "path": "tampa_next.geojson", "kind": "fill",
      "style": {"color": "0,0,0,0", "outline_color": "255,0,0,255", "outline_width": "0.3",
                "outline_style": "dot"}},
-    {"path": "tampa_track.geojson", "kind": "line",
+    {"type": "vector", "path": "tampa_track.geojson", "kind": "line",
      "style": {"line_color": "#ff0000", "line_width": "0.5", "capstyle": "round",
                "joinstyle": "round"}},
-    {"path": "tampa_points.geojson", "kind": "marker",
+    {"type": "vector", "path": "tampa_points.geojson", "kind": "marker",
      "style": {"name": "circle", "color": "#ff0000", "outline_color": "#ff0000",
                "outline_width": "0.11", "size": "1.3"}},
-    {"path": "tampa_city.geojson", "kind": "marker",
+    {"type": "vector", "path": "tampa_city.geojson", "kind": "marker",
      "style": {"name": "circle", "color": "#000000", "outline_color": "#000000",
                "outline_width": "0.05", "size": "1.0"}},
 ]
-tampa_base = dict(base, water_min_area=2e7)
 # The extent holds the wind fields of the map with a margin of 15 km, and the height of the map
 # follows from its width and the extent, so that the map is not distorted
 MARGIN = 15000
@@ -179,8 +217,10 @@ out = subprocess.run(PSQL + ["-F", " ", "-c",
 xmin, xmax, ymin, ymax = [float(v) for v in out.split()]
 extent = [xmin - MARGIN, xmax + MARGIN, ymin - MARGIN, ymax + MARGIN]
 tampa_size = [1243, round(1243 * (extent[3] - extent[2]) / (extent[1] - extent[0]))]
+tampa_base = basemap("storms_tampa_base", f"EPSG:{UTM}", extent,
+                     tampa_size[0], 2e7)
 spec = {"output": "storms_tampa.pdf", "crs": f"EPSG:{UTM}",
-        "extent": extent, "size": tampa_size, "dpi": DPI,
-        "land": LAND, "basemap_oversample": 4, "layers": [tampa_base] + tampa, "texts": texts}
+        "extent": [extent[0], extent[2], extent[1], extent[3]], "size": tampa_size, "dpi": DPI, "land": LAND,
+        "print_width_mm": 0.8 * PRINT_MM, "layers": tampa_base + tampa, "texts": texts}
 json.dump(spec, open(os.path.join(OUT, "storms_tampa.json"), "w"), indent=1)
 print("wrote", OUT, SIZE)
