@@ -119,7 +119,7 @@ head('len(trips)', len(trips))
 head('trips.tail', trips.tail(3))
 
 records = trips.drop(columns="trip").copy()
-records["geom"] = trips["trip"].apply(lambda tr: tr.values())
+records["geom"] = trips["trip"].apply(lambda tr: [i.value() for i in tr.instants()])
 records["t"] = trips["trip"].apply(lambda tr: tr.timestamps())
 records = records.explode(["geom", "t"], ignore_index=True)
 records = records.sort_values("t")

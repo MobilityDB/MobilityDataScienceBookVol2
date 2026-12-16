@@ -49,10 +49,9 @@ figures that are TikZ pictures written inside the text of a chapter are not list
 | 2.34 | Bulk aggregation: (a) the spatial extent of the trips, the blue rectangle; (b) the number of trips under way at each instant, with the temporal extent between the two red lines | `pymeosbmod9_a.pdf`, `pymeosbmod9_b.pdf` | `chapter2/figures/bmod_listings.py` |
 | 2.35 | Bulk aggregation as in Fig. 2.34, considering four hours of trajectories: (a) the spatial extent, the blue rectangle; (b) the number of trips under way, with the temporal extent between the two red lines | `pymeosbmod5_a.pdf`, `pymeosbmod5_b.pdf` | `chapter2/figures/bmod_listings.py` |
 | 2.36 | Streaming aggregation of the spatial extent, within the extent of all the trips, in red: (a) the extent of the first 40 trips, in blue; (b) the extent of the first 80 trips, in green | `pymeosbmod6_a.pdf`, `pymeosbmod6_b.pdf` | `chapter2/figures/fig_pymeosbmod6.py` |
-| 2.37 | Portion of the result of the space and speed tiling | `pymeosbmod10.pdf` | `chapter2/figures/fig_bmod_outputs.py` |
-| 2.38 | (a) Trajectory tilings; (b) Speed tilings | `pymeosbmod11_a.pdf`, `pymeosbmod11_b.pdf` | `chapter2/figures/bmod_listings.py` |
-| 2.39 | (a) Coloring of trajectories within a tile, one color per tile; (b) Coloring of speeds within a tile | `pymeosbmod7_a.pdf`, `pymeosbmod7_b.pdf` | `chapter2/figures/bmod_listings.py` |
-| 2.40 | (a) Aggregation of trajectories per tile; (b) Aggregation of speed per tile | `pymeosbmod12_a.pdf`, `pymeosbmod12_b.pdf` | `chapter2/figures/fig_bmod_outputs.py` |
+| 2.37 | (a) Trajectory tilings; (b) Speed tilings | `pymeosbmod11_a.pdf`, `pymeosbmod11_b.pdf` | `chapter2/figures/bmod_listings.py` |
+| 2.38 | (a) Coloring of trajectories within a tile, one color per tile; (b) Coloring of speeds within a tile | `pymeosbmod7_a.pdf`, `pymeosbmod7_b.pdf` | `chapter2/figures/bmod_listings.py` |
+| 2.39 | (a) Aggregation of trajectories per tile; (b) Aggregation of speed per tile | `pymeosbmod12_a.pdf`, `pymeosbmod12_b.pdf` | `chapter2/figures/fig_bmod_outputs.py` |
 
 ### Chapter 3
 
