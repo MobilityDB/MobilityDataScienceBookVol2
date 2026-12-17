@@ -1,0 +1,3 @@
+# Text files are stored with LF line endings; the data files are stored as they are published
+* text=auto eol=lf
+*.csv -text
