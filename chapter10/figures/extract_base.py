@@ -37,7 +37,7 @@ z = int(sys.argv[1]); x0, y0, x1, y1 = map(float, sys.argv[2:6]); out = sys.argv
 LAYERS = {'ocean': 'poly', 'water_polygons': 'poly', 'buildings': 'poly', 'pier_polygons': 'poly',
           'pier_lines': 'line', 'streets': 'line'}
 # Each further argument <layer>=<filter> keeps of that layer the features the OGR attribute filter
-# admits, as the styles of shortbread_layer in qgis_map.py filter the layers they draw, <layer>=*
+# admits, as the styles of a Shortbread basemap in QGIS filter the layers they draw, <layer>=*
 # keeps every feature of the layer, and <layer>= leaves the layer out; the layers boundaries,
 # dam_polygons and water_lines are extracted only when such an argument names them
 FILTERS = dict(a.split('=', 1) for a in sys.argv[7:])
@@ -68,11 +68,13 @@ for tx in range(int((x0 - m + O) // t), int((x1 + m + O) // t) + 1):
                 continue
             if k in FILTERS:
                 # A tile writes no field that none of its features has, such as maritime where no
-                # boundary is maritime: a field the layer lacks is NULL, as QGIS reads it
+                # boundary is maritime: a field the layer lacks is NULL, as QGIS reads it. A quoted
+                # literal, such as 'motorway', is kept as it is
                 defn = lyr.GetLayerDefn()
                 fields = {defn.GetFieldDefn(i).GetName() for i in range(defn.GetFieldCount())}
-                lyr.SetAttributeFilter(re.sub(r'\b[A-Za-z_]\w*\b', lambda m: m.group()
-                    if m.group() in fields or m.group().upper() in SQL_WORDS else 'NULL', FILTERS[k]))
+                lyr.SetAttributeFilter(re.sub(r"'(?:[^']|'')*'|\b[A-Za-z_]\w*\b", lambda m: m.group()
+                    if m.group().startswith("'") or m.group() in fields
+                    or m.group().upper() in SQL_WORDS else 'NULL', FILTERS[k]))
             # A tile can hold an invalid polygon (all the buildings of a tile as one multipolygon
             # whose parts overlap): GDAL reads it whole but reports the GEOS error it meets, which
             # must not abort the read, since make_valid repairs the geometry
