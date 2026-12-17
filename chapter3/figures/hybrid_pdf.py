@@ -53,6 +53,8 @@ w, h = job['size']; dpi = job.get('dpi', 300)
 # The layers bottom to top, built as render_map.main builds them
 layers = []
 for spec in job['layers']:
+    # A layer that states no type is a vector layer, as in the jobs of storms_qgis_map.py
+    spec.setdefault('type', 'vector')
     if spec['type'] == 'shortbread':
         # The renderers of the book take two (water, border) or five arguments
         args = (spec.get('water', '#c6dcef'), spec.get('border'), job.get('land', '#f2efe9'),

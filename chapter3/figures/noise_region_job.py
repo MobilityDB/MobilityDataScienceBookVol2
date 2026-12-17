@@ -40,6 +40,8 @@ import os
 import subprocess
 import sys
 
+from vector_base import basemap
+
 PSQL = ["psql", "-d", os.environ.get("AIS_DB", "ais"), "-X", "-At"]
 DPI = 300
 WIDTH_PT, ASPECT, PAD = 432, 1.6, 0.08
@@ -112,9 +114,12 @@ w, h = max(w, h * ASPECT), max(h, w / ASPECT)
 cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 extent = [cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2]
 size = [round(WIDTH_PT / 72 * DPI), round(WIDTH_PT / 72 * DPI / ASPECT)]
-base = {"type": "shortbread", "water": WATER, "streets": "#ffffff", "buildings": None,
-        "border": None}
-spec = {"output": "ais_noise_region.pdf", "crs": "EPSG:25832", "extent": extent, "size": size,
-        "dpi": DPI, "land": LAND, "layers": [base] + layers, "texts": texts}
+# The map prints 0.9\textwidth wide
+print_mm = 0.9 * 332.89723 / 72.27 * 25.4
+base = basemap(out, "ais_noise_region_base", "EPSG:25832", extent, print_mm, WATER, LAND,
+               rivers=True, streets="#ffffff")
+spec = {"output": "ais_noise_region.pdf", "crs": "EPSG:25832",
+        "extent": [extent[0], extent[2], extent[1], extent[3]], "size": size, "dpi": DPI,
+        "land": LAND, "print_width_mm": print_mm, "layers": base + layers, "texts": texts}
 json.dump(spec, open(os.path.join(out, "ais_noise_region.json"), "w"), indent=1)
 print("wrote", out, extent, size)

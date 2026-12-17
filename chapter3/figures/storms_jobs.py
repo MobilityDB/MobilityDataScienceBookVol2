@@ -39,12 +39,11 @@ Usage: python3 storms_jobs.py <database> <out>
   psql (PGHOST, PGPORT, PGUSER).
 """
 import json
-import math
 import os
 import subprocess
 import sys
 
-from osgeo import ogr, osr
+from vector_base import basemap
 
 DB, OUT = sys.argv[1], sys.argv[2]
 PSQL = ["psql", "-X", "-At", "-v", "ON_ERROR_STOP=1", "-d", DB]
@@ -81,38 +80,7 @@ collection(os.path.join(OUT, "tcbuffers.geojson"),
 
 
 
-def basemap(name, crs, extent, width, water_min_area):
-    """The layers of the basemap of a map of the extent in crs printed width pixels wide: the ocean,
-    the water polygons of more than water_min_area square meters and the national borders on land
-    of the OSM Shortbread tiles, merged into the GeoPackage <name>.gpkg by extract_base.py of the
-    figures of chapter 10, as its render_pdfs.sh draws the basemap of a map of a large extent. The
-    tiles are of the coarsest zoom whose pixel is no larger than a printed pixel, and of zoom 5 at
-    least, the first zoom of the water polygons."""
-    src, dst = osr.SpatialReference(), osr.SpatialReference()
-    src.SetFromUserInput(crs)
-    dst.ImportFromEPSG(3857)
-    for ref in (src, dst):
-        ref.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    x0, y0, x1, y1 = osr.CoordinateTransformation(src, dst).TransformBounds(
-        extent[0], extent[2], extent[1], extent[3], 21)
-    zoom = max(5, math.ceil(math.log2(2 * 20037508.342789244 / 256 / ((x1 - x0) / width))))
-    path = os.path.join(OUT, f"{name}.gpkg")
-    subprocess.run([sys.executable, os.path.join(CH10, "extract_base.py"), str(zoom), str(x0),
-                    str(y0), str(x1), str(y1), path, f"water_polygons=way_area > {water_min_area}",
-                    "boundaries=admin_level = 2 AND (maritime IS NULL OR maritime = 0)",
-                    "buildings=", "pier_polygons=", "pier_lines=", "streets="],
-                   check=True, stdout=subprocess.DEVNULL)
-    water = {"color": WATER, "outline_color": WATER, "outline_width": "0.1"}
-    layers = [("ocean", "fill", water), ("water_polygons", "fill", water),
-              ("boundaries", "line", {"line_color": BORDER, "line_width": "0.2"})]
-    # extract_base.py writes no layer of which the extent holds no feature
-    held = {ds.GetLayer(i).GetName() for ds in [ogr.Open(path)] for i in range(ds.GetLayerCount())}
-    return [{"type": "vector", "path": f"{name}.gpkg", "layer": layer, "kind": kind, "style": style}
-            for layer, kind, style in layers if layer in held]
-
-
-CH10 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "chapter10", "figures")
-base = basemap("storms_base", "EPSG:4326", EXTENT, WIDTH, 1e9)
+base = basemap(OUT, "storms_base", "EPSG:4326", EXTENT, PRINT_MM, WATER, LAND, 1e9, border=BORDER)
 tracks = [
     {"type": "vector", "path": "tracks.geojson", "kind": "line",
      "style": {"line_color": "#ff0000", "line_width": "0.5", "capstyle": "round",
@@ -217,8 +185,8 @@ out = subprocess.run(PSQL + ["-F", " ", "-c",
 xmin, xmax, ymin, ymax = [float(v) for v in out.split()]
 extent = [xmin - MARGIN, xmax + MARGIN, ymin - MARGIN, ymax + MARGIN]
 tampa_size = [1243, round(1243 * (extent[3] - extent[2]) / (extent[1] - extent[0]))]
-tampa_base = basemap("storms_tampa_base", f"EPSG:{UTM}", extent,
-                     tampa_size[0], 2e7)
+tampa_base = basemap(OUT, "storms_tampa_base", f"EPSG:{UTM}", extent, 0.8 * PRINT_MM, WATER,
+                     LAND, 2e7, border=BORDER)
 spec = {"output": "storms_tampa.pdf", "crs": f"EPSG:{UTM}",
         "extent": [extent[0], extent[2], extent[1], extent[3]], "size": tampa_size, "dpi": DPI, "land": LAND,
         "print_width_mm": 0.8 * PRINT_MM, "layers": tampa_base + tampa, "texts": texts}

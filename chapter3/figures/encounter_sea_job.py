@@ -48,6 +48,8 @@ import os
 import subprocess
 import sys
 
+from vector_base import basemap
+
 PSQL = ["psql", "-d", os.environ.get("AIS_DB", "ais"), "-X", "-At", "-v", "ON_ERROR_STOP=1"]
 DPI = 300
 WIDTH_PT, PAD, XPAD = 240, 0.05, 0.12
@@ -118,12 +120,14 @@ dx, dy = (x1 - x0) * XPAD, (y1 - y0) * PAD
 extent = [x0 - dx, x1 + dx, y0 - dy, y1 + dy]
 w = round(WIDTH_PT / 72 * DPI)
 size = [w, round(w * (extent[3] - extent[2]) / (extent[1] - extent[0]))]
-base = {"type": "shortbread", "water": WATER, "streets": None, "buildings": None,
-        "border": None, "water_min_area": 1e7, "water_lines": False}
+# Each map prints 0.45\textwidth wide
+print_mm = 0.45 * 332.89723 / 72.27 * 25.4
+base = basemap(out, "ais_encounter_sea_base", "EPSG:25832", extent, print_mm, WATER, LAND, 1e7)
 for name, layers, txt in (("ais_encounter_sea_a", layers_a, texts),
                           ("ais_encounter_sea_b", layers_b, [])):
-    spec = {"output": f"{name}.pdf", "crs": "EPSG:25832", "extent": extent, "size": size,
-            "dpi": DPI, "land": LAND, "basemap_oversample": 2, "layers": [base] + layers,
+    spec = {"output": f"{name}.pdf", "crs": "EPSG:25832",
+            "extent": [extent[0], extent[2], extent[1], extent[3]], "size": size, "dpi": DPI,
+            "land": LAND, "print_width_mm": print_mm, "layers": base + layers,
             "texts": txt}
     json.dump(spec, open(os.path.join(out, f"{name}.json"), "w"), indent=1)
 print("wrote", out, extent, size)

@@ -33,7 +33,8 @@
 #   with render_map.py of chapter5/figures;
 # - noise_region_job.py and encounter_sea_job.py write the layers and the jobs
 #   of the noise region of the fishing vessel and of the acoustic encounter at
-#   sea from the same database, and storms_qgis_map.py draws them;
+#   sea from the same database, over the same vector basemap as the storms, and
+#   hybrid_pdf.py draws them;
 # - storms_jobs.py writes the layers and the jobs of the three maps of the
 #   Atlantic storms from STORMS_DB (default: storms, built by storms/storms.sql
 #   with year=2024), each over a basemap of the OpenStreetMap vector tiles merged
@@ -66,7 +67,7 @@ psql -X -v ON_ERROR_STOP=1 -d "$AIS_DB" -v out="$OUT" -f "$HERE/hull.sql"
 python3 "$HERE/storms_jobs.py" "$STORMS_DB" "$OUT"
 AIS_DB="$AIS_DB" python3 "$HERE/noise_region_job.py" "$OUT"
 AIS_DB="$AIS_DB" python3 "$HERE/encounter_sea_job.py" "$OUT"
-cp "$HERE/hybrid_pdf.py" "$CH5/render_map.py" "$HERE/storms_qgis_map.py" \
+cp "$HERE/hybrid_pdf.py" "$CH5/render_map.py" \
   "$HERE"/job_*.json "$OUT/"
 
 if [ -n "$QGIS_PY" ]; then
@@ -81,22 +82,19 @@ for m in hull:ais_hull_turn exposure_w:ais_exposure_w \
   timeout 900 "${RUN[@]}" hybrid_pdf.py "job_${m%%:*}.json" "${m##*:}.pdf" 2>&1 |
     grep -E 'wrote|Error|Traceback' || true
 done
-for m in tpoint tgeo tcbuffer tampa; do
-  timeout 900 "${RUN[@]}" hybrid_pdf.py "storms_$m.json" "storms_$m.pdf" 2>&1 |
+# The maps over the vector basemap of vector_base.py, each with the width at which
+# the book prints it: \textwidth (117 mm), 0.8\textwidth for the map of Tampa,
+# 0.9\textwidth for the noise region and 0.45\textwidth for the encounter at sea
+for m in storms_tpoint:117 storms_tgeo:117 storms_tcbuffer:117 storms_tampa:93.6 \
+         ais_noise_region:105.3 ais_encounter_sea_a:52.65 ais_encounter_sea_b:52.65; do
+  timeout 900 "${RUN[@]}" hybrid_pdf.py "${m%%:*}.json" "${m%%:*}.pdf" 2>&1 |
     grep -E 'wrote|Error|Traceback' || true
-done
-# The wind radii of the 2024 storms and the coasts and borders of the basemap are
-# lines of many vertices, closer together than a pixel of the map as the book
-# prints it (\textwidth, 117 mm, and 0.8\textwidth, 93.6 mm, for the map of Tampa):
-# pdf_simplify.py of chapter7/figures simplifies them below half a printed pixel,
-# with the Python of PIKEPDF_PY (pikepdf and shapely)
-for m in tpoint:117 tgeo:117 tcbuffer:117 tampa:93.6; do
+  # The wind radii, the circles and the coasts, borders and streets of the basemap
+  # are lines of many vertices, closer together than a pixel of the map as the book
+  # prints it: pdf_simplify.py of chapter7/figures simplifies them below half a
+  # printed pixel, with the Python of PIKEPDF_PY (pikepdf and shapely)
   "${PIKEPDF_PY:-python3}" "$HERE/../../chapter7/figures/pdf_simplify.py" \
-    "storms_${m%%:*}.pdf" "storms_${m%%:*}.pdf" "${m##*:}"
-done
-for m in ais_noise_region ais_encounter_sea_a ais_encounter_sea_b; do
-  timeout 900 "${RUN[@]}" storms_qgis_map.py "$m.json" "$m.pdf" 2>&1 |
-    grep -E 'wrote|Error|Traceback' || true
+    "${m%%:*}.pdf" "${m%%:*}.pdf" "${m##*:}"
 done
 
 # The circle at the turning point, the end of the shortest line, and the

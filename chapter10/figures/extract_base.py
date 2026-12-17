@@ -37,12 +37,15 @@ z = int(sys.argv[1]); x0, y0, x1, y1 = map(float, sys.argv[2:6]); out = sys.argv
 LAYERS = {'ocean': 'poly', 'water_polygons': 'poly', 'buildings': 'poly', 'pier_polygons': 'poly',
           'pier_lines': 'line', 'streets': 'line'}
 # Each further argument <layer>=<filter> keeps of that layer the features the OGR attribute filter
-# admits, as the styles of shortbread_layer in qgis_map.py filter the layers they draw, and <layer>=
-# leaves the layer out; the layer boundaries, which only such an argument adds, is a line layer
+# admits, as the styles of shortbread_layer in qgis_map.py filter the layers they draw, <layer>=*
+# keeps every feature of the layer, and <layer>= leaves the layer out; the layers boundaries,
+# dam_polygons and water_lines are extracted only when such an argument names them
 FILTERS = dict(a.split('=', 1) for a in sys.argv[7:])
-if 'boundaries' in FILTERS:
-    LAYERS['boundaries'] = 'line'
+for k, kind in (('boundaries', 'line'), ('dam_polygons', 'poly'), ('water_lines', 'line')):
+    if k in FILTERS:
+        LAYERS[k] = kind
 LAYERS = {k: v for k, v in LAYERS.items() if FILTERS.get(k) != ''}
+FILTERS = {k: f for k, f in FILTERS.items() if f != '*'}
 SQL_WORDS = {'AND', 'OR', 'NOT', 'IS', 'NULL', 'IN', 'LIKE', 'BETWEEN', 'TRUE', 'FALSE'}
 O = 20037508.342789244; t = 2 * O / 2 ** z
 m = 0.02 * max(x1 - x0, y1 - y0)
