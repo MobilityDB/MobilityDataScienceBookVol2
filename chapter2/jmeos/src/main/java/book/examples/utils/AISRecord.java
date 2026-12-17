@@ -44,15 +44,15 @@ public class AISRecord {
 	private AISRecord() {
 	}
 	
-	public static AISRecord builder(String[] aLine, List<Integer> colsPoistions) {
+	public static AISRecord builder(String[] aLine, List<Integer> colsPositions) {
 		AISRecord auxi = new AISRecord();
 		
 		try {
-			auxi.t = timestamptz_in(aLine[colsPoistions.get(0)], -1);
-			auxi.MMSI= Long.valueOf(aLine[colsPoistions.get(1)]);
-			auxi.latitude= Double.valueOf(aLine[colsPoistions.get(2)]);
-			auxi.longitude= Double.valueOf(aLine[colsPoistions.get(3)]);
-			auxi.SOG= Double.valueOf(aLine[colsPoistions.get(4)]);
+			auxi.t = timestamptz_in(aLine[colsPositions.get(0)], -1);
+			auxi.MMSI= Long.valueOf(aLine[colsPositions.get(1)]);
+			auxi.latitude= Double.valueOf(aLine[colsPositions.get(2)]);
+			auxi.longitude= Double.valueOf(aLine[colsPositions.get(3)]);
+			auxi.SOG= Double.valueOf(aLine[colsPositions.get(4)]);
 			return auxi;
 		}
 		catch (Exception e) {
