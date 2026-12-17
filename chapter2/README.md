@@ -126,5 +126,4 @@ and the extent of all of them, `JMEOS08` computes the speed-time tiles and `JMEO
 tiles (classes `TripsInSpeedTimeTile` and `TripsInTile`); each takes the path of
 `berlinmod_trips.csv` as argument. `JMEOS08a`, `JMEOS08b` and `JMEOS10` answer the three items
 of the JMEOS exercise with `SpeedTimeTiling`, and read `/data/berlinmod_trips.csv` unless a path
-is given. `SizeOfBox` compiles a small C program with `gcc` against `meos.h` to obtain the size
-of a MEOS box.
+is given.
