@@ -102,4 +102,5 @@ print("total original", comparison["original #points"].sum(),
 cursor.execute("SELECT COUNT(*) FROM pymeos.Ships;")
 print("COUNT", cursor.fetchone()[0])
 cursor.close()
+connection.close()
 pymeos_finalize()

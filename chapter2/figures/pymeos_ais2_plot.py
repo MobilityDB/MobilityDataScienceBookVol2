@@ -36,6 +36,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pymeos import *
 from pymeos.db.psycopg import MobilityDB
+from pymeos.plotters import TemporalSequencePlotter
 import movingpandas as mpd
 from vtiles import VectorTiles
 from vgprint import MM_PER_PX, pad_page, page_size_in, print_map, write_overlay
@@ -50,16 +51,17 @@ cursor = connection.cursor()
 cursor.execute("SELECT * FROM pymeos.Ships WHERE MMSI = 219026257;")
 mmsi, trajectory, sog = cursor.fetchone()
 cursor.close()
+connection.close()
 print(mmsi, type(trajectory).__name__, trajectory.num_instants(), sog.num_instants(),
-      trajectory.start_timestamp(), trajectory.end_timestamp(), sog.min_value(), sog.max_value(),
+      trajectory.start_timestamptz(), trajectory.end_timestamptz(), sog.min_value(), sog.max_value(),
       trajectory.length())
 
 # --- the listing printed in the chapter, from the line after cursor.close()
-traj = mpd.Trajectory(trajectory.to_geometric().to_dataframe(), mmsi)
+traj = mpd.Trajectory(trajectory.to_tgeompoint().to_dataframe(), mmsi)
 m = traj.explore(tiles=None, color="blue", style_kwds={"weight": 4})
 VectorTiles("liberty").add_to(m)
 fig, ax = plt.subplots(figsize=(10, 10))
-sog.plot(axes=ax)
+TemporalSequencePlotter.plot(sog, axes=ax)
 # --- end of the listing
 # Panel (a) the map at the size, over the extent and with the towns of the maps pymeosais1_a/b
 # (#bounds of pymeosais_view.py, which needs the trips written by pymeos_ais1.py), at the print scale
@@ -69,8 +71,8 @@ from pymeosais_view import HEIGHT_MM, PLACES, WIDTH_MM, bounds as view_bounds
 html = f"{OUT}/pymeosais2_a.html"
 m.save(html)
 south, west, north, east = view_bounds(DATA)
-box = trajectory.to_geometric().bounding_box()
-assert west <= box.xmin() and box.xmax() <= east and south <= box.ymin() and box.ymax() <= north, \
+box = trajectory.to_tgeompoint().to_stbox()
+assert west <= box.x_min() and box.x_max() <= east and south <= box.y_min() and box.y_max() <= north, \
     "the trip leaves the extent of the maps pymeosais1_a/b"
 info = print_map(html, f"{OUT}/pymeosais2_a.pdf", round(WIDTH_MM / MM_PER_PX), round(HEIGHT_MM / MM_PER_PX),
                  round(WIDTH_MM / 25.4, 4), round(HEIGHT_MM / 25.4, 4),
