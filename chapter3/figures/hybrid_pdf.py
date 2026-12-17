@@ -63,6 +63,13 @@ for spec in job['layers']:
                 spec.get('streets'), spec.get('buildings'))
         n = rm.shortbread_layer.__code__.co_argcount
         layers.append(rm.shortbread_layer(*args[:n]))
+    elif spec['type'] == 'raster' and 'ramp' not in spec:
+        # A raster without a color ramp is an RGBA image (a PNG with its world file, such as a
+        # density surface), drawn as it is in the CRS the layer states, EPSG:3857 by default
+        layers.append(QgsRasterLayer(spec['path'], spec.get('name', 'image')))
+        if not layers[-1].isValid():
+            raise RuntimeError('invalid image ' + spec['path'])
+        layers[-1].setCrs(QgsCoordinateReferenceSystem(spec.get('crs', 'EPSG:3857')))
     elif spec['type'] == 'raster':
         layers.append(rm.raster_layer(spec))
     else:

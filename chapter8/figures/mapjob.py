@@ -21,17 +21,26 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-"""Write the data layers and the QGIS job of a map figure of chapter 8, which qgis_map.py renders.
+"""Write the data layers and the QGIS job of a map figure of chapter 8, which hybrid_pdf.py of
+chapter3/figures renders.
 
 A job states the extent of the map in EPSG:3857, its size in pixels of 300 dpi of its printed
-width, the Shortbread basemap of the book (land #f2efe9, water #aad3df, light streets, buildings
-when asked) and the data layers, GeoJSON files in longitude and latitude, from bottom to top, as
-the jobs of chapter5/figures (job_*.json) state theirs.
+width and that width, the vector basemap of chapter3/figures/vector_base.py (land #f2efe9, water
+#aad3df, the lakes of at least a printed pixel, the rivers, and the roads, the buildings and the
+boundaries on land when asked), merged into base_<map>.gpkg, and the
+data layers, GeoJSON files in longitude and latitude, from bottom to top, as the jobs of
+chapter5/figures (job_*.json) state theirs. A layer marked "image", a dense layer (more than some
+30,000 marks) or a density surface, is drawn as an image of the printed pixels.
 """
 import json
 import os
+import sys
 
 from pyproj import Transformer
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                "chapter3", "figures"))
+from vector_base import basemap  # noqa: E402
 
 TO3857 = Transformer.from_crs(4326, 3857, always_xy=True)
 DPI = 300
@@ -47,6 +56,17 @@ def extent3857(lon0, lon1, lat0, lat1):
 def padded(xs, ys, pad):
     """The extent of the points xs, ys of EPSG:3857 with a margin of pad meters."""
     return min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+
+
+# The streets drawn: the roads of the Shortbread streets, without the footways, paths, steps,
+# cycleways, service roads, tracks, railways and runways, which at the scale of these maps fill
+# the blocks with white
+ROADS = ("kind IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', "
+         "'residential', 'living_street', 'busway')")
+
+
+# The boundaries drawn: those on land, of every admin level the tiles hold
+ON_LAND = "maritime IS NULL OR maritime = 0"
 
 
 def size(extent, width_in):
@@ -78,10 +98,18 @@ def geometry(path, geom):
 
 
 def job(out, name, extent, width_in, layers, streets="#ffffff", buildings=None, border=None):
-    """Write <out>/<name>.json, the job of the map <name>.pdf."""
-    base = {"type": "shortbread", "water": WATER, "streets": streets, "buildings": buildings,
-            "border": border, "streets_width": 0.12}
-    spec = {"output": f"{name}.pdf", "extent": list(extent), "size": list(size(extent, width_in)),
-            "dpi": DPI, "land": LAND, "layers": [base] + layers}
+    """Write <out>/<name>.json, the job of the map <name>.pdf printed width_in inches wide."""
+    x0, x1, y0, y1 = extent
+    # The rivers always, the roads, and every boundary on land dashed, as the maps of this
+    # chapter draw them; a lake smaller than a printed pixel, in the square meters of EPSG:3857 in which
+    # Shortbread states its way_area, is left out, as no printer could draw it
+    pixel = (x1 - x0) / (width_in * DPI)
+    base = basemap(out, f"base_{name}", "EPSG:3857", list(extent), width_in * 25.4, WATER, LAND,
+                   water_min_area=pixel * pixel, rivers=True, buildings=buildings,
+                   streets=streets, streets_filter=ROADS, border=border, border_width=0.15,
+                   border_style="dash", border_filter=ON_LAND)
+    spec = {"output": f"{name}.pdf", "crs": "EPSG:3857", "extent": [x0, y0, x1, y1],
+            "size": list(size(extent, width_in)), "dpi": DPI, "land": LAND,
+            "print_width_mm": width_in * 25.4, "layers": base + layers}
     json.dump(spec, open(os.path.join(out, f"{name}.json"), "w"), indent=1)
     return spec

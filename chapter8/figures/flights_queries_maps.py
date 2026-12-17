@@ -35,8 +35,8 @@ the distance they fly there and the boundary of the country from Natural Earth),
 its text form) and q5_rows.csv (the part of each flight within 15 km of a holding fix of London
 Heathrow and its trajectory). Each map of Europe is one QGIS job (#job of mapjob.py) of the
 extent EUROPE and the width MAPWIDTH, shared with the maps of flights_stream_maps.py, rendered by
-qgis_map.py over the Shortbread basemap of the book: the 5,086 trajectories of query 1 and the routes of query 2, dense layers,
-as one image of 300 dpi each; the destinations of query 2 and the countries of query 3 as
+hybrid_pdf.py of chapter3/figures over the vector basemap of the book: the 5,086 trajectories
+of query 1 and the routes of query 2, dense layers, as one image of the printed pixels each; the destinations of query 2 and the countries of query 3 as
 vectors. The countries are colored by their distance on a logarithmic viridis scale, whose
 LaTeX scale flightsQuery3_scale.tex is written beside the job as flights_maps.py writes
 #vertical_scale. The count of query 4 is a vector chart in Latin Modern, the font of the book,

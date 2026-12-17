@@ -28,8 +28,8 @@
 The chapter draws them with pydeck; these static versions draw the same points, colors and
 eight quantile classes of the pydeck code of the chapter, from the CSV directories that
 export_maps.sql writes into <data>. For each map this writes its data layers as GeoJSON, its
-job for qgis_map.py (#job of mapjob.py: the Shortbread basemap of the book as one image of
-300 dpi of the printed width, the stations and the buffer as vectors on top) and its LaTeX
+job for hybrid_pdf.py of chapter3/figures (#job of mapjob.py: the vector basemap of the book,
+the stations and the buffer as vectors on top) and its LaTeX
 overlay, <map>_overlay.tex: the map carries no text, its legend and its labels are set in the
 style of the captions, as #main of chapter5/figures/overlay_depth_under_vessel.py writes the
 overlay of the figure of the depth under the vessel, so that each figure and its caption share

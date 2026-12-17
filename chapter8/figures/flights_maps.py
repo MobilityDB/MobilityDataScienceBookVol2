@@ -29,11 +29,11 @@
 them: dashboard1.sql.0.csv (the positions of the flights leaving Brussels below 2,000 m while
 they climb), dashboard3.sql.0.csv (the positions between 8 and 9 o'clock) and
 dashboard3.sql.1.csv (those of the cruising flights). Each figure holds two panels side by
-side, each a QGIS job (#job of mapjob.py) that qgis_map.py renders as a PDF of half the text
-width: the Shortbread basemap of the book as one image of 300 dpi, and the positions with the
+side, each a QGIS job (#job of mapjob.py) that hybrid_pdf.py of chapter3/figures renders as a
+PDF of half the text width: the vector basemap of the book, and the positions with the
 colors of the dashboards, viridis on the altitude. The 7,305 positions of dashboard 1 are
 vectors; the 100,000 positions of a panel of dashboard 3 and the noise heat map of dashboard 1, a
-density surface, are dense layers drawn as one image of 300 dpi. The panels carry no text: they
+density surface, are dense layers drawn as one image of the printed pixels. The panels carry no text: they
 are the \\subfloat panels of their figure in chapter8.tex, each set by <panel>_scaled.tex with
 the scale of its colors under the map, as in the dashboards, its title and its labels in the style
 of the captions.

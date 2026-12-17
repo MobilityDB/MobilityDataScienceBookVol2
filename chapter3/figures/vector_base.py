@@ -37,17 +37,25 @@ import sys
 
 from osgeo import ogr, osr
 
+# The national borders on land: a boundary of admin level 2 that is not maritime
+NATIONAL_ON_LAND = "admin_level = 2 AND (maritime IS NULL OR maritime = 0)"
 CH10 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "chapter10", "figures")
 
 
 def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, rivers=False,
-            buildings=None, streets=None, streets_width=0.12, border=None, border_width=0.2):
+            buildings=None, streets=None, streets_width=0.12, streets_filter="*", border=None,
+            border_width=0.2,
+            border_style="solid", border_filter=NATIONAL_ON_LAND):
     """The job layers of the basemap of a map of the extent [xmin, xmax, ymin, ymax] in crs printed
     print_mm millimeters wide, merged into the GeoPackage <out>/<name>.gpkg: the ocean and the
     water polygons of more than water_min_area square meters (all of them when None) in the color
     water, the rivers in that color when rivers is true, the piers and dams in the color land, the
-    buildings in the color buildings, the streets in the color streets and the national borders on
-    land in the color border when given."""
+    buildings in the color buildings, the streets streets_filter admits (an OGR attribute filter,
+    "*" for every street) in the color streets and the borders in the
+    color border when given: those border_filter admits (an OGR attribute filter, or "*" for every
+    boundary), by default the national borders on land. A GeoPackage of <out> merged from the same
+    tiles with the same arguments, which <gpkg>.extract records, is drawn instead of a new one:
+    the maps of one extent share their basemap."""
     src, dst = osr.SpatialReference(), osr.SpatialReference()
     src.SetFromUserInput(crs)
     dst.ImportFromEPSG(3857)
@@ -60,11 +68,20 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
     path = os.path.join(out, f"{name}.gpkg")
     args = [f"water_polygons={'*' if water_min_area is None else f'way_area > {water_min_area}'}",
             f"water_lines={'*' if rivers else ''}", "pier_polygons=*", "dam_polygons=*",
-            "pier_lines=", f"buildings={'*' if buildings else ''}", f"streets={'*' if streets else ''}",
-            "boundaries=admin_level = 2 AND (maritime IS NULL OR maritime = 0)" if border
-            else "boundaries="]
-    subprocess.run([sys.executable, os.path.join(CH10, "extract_base.py"), str(zoom), str(x0),
-                    str(y0), str(x1), str(y1), path] + args, check=True, stdout=subprocess.DEVNULL)
+            "pier_lines=", f"buildings={'*' if buildings else ''}", f"streets={streets_filter if streets else ''}",
+            f"boundaries={border_filter if border else ''}"]
+    key = " ".join([str(zoom), str(x0), str(y0), str(x1), str(y1)] + args)
+    same = [f[:-len(".extract")] for f in sorted(os.listdir(out)) if f.endswith(".gpkg.extract")
+            and os.path.exists(os.path.join(out, f[:-len(".extract")]))
+            and open(os.path.join(out, f)).read() == key]
+    if same:
+        path = os.path.join(out, same[0])
+    else:
+        subprocess.run([sys.executable, os.path.join(CH10, "extract_base.py"), str(zoom), str(x0),
+                        str(y0), str(x1), str(y1), path] + args, check=True,
+                       stdout=subprocess.DEVNULL)
+        with open(path + ".extract", "w") as f:
+            f.write(key)
     fill = {"color": water, "outline_color": water, "outline_width": "0.1"}
     layers = [("ocean", "fill", fill), ("water_polygons", "fill", fill),
               ("water_lines", "line", {"line_color": water, "line_width": "0.2"}),
@@ -72,9 +89,10 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
               ("dam_polygons", "fill", {"color": land, "outline_style": "no"}),
               ("buildings", "fill", {"color": buildings or land, "outline_style": "no"}),
               ("streets", "line", {"line_color": streets or land, "line_width": str(streets_width)}),
-              ("boundaries", "line", {"line_color": border or land, "line_width": str(border_width)})]
+              ("boundaries", "line", {"line_color": border or land, "line_width": str(border_width),
+                                      "line_style": border_style})]
     # extract_base.py writes no layer of which the extent holds no feature
     ds = ogr.Open(path)
     held = {ds.GetLayer(i).GetName() for i in range(ds.GetLayerCount())}
-    return [{"type": "vector", "path": f"{name}.gpkg", "layer": layer, "kind": kind, "style": style}
+    return [{"type": "vector", "path": os.path.basename(path), "layer": layer, "kind": kind, "style": style}
             for layer, kind, style in layers if layer in held]

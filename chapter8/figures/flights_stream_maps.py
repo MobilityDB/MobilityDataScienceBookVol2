@@ -31,7 +31,7 @@ Databases, whose #features and #job layers it reuses.
 flights_queries.py of chapter9/Flink_Examples/flights_stream writes, one JSON message per line,
 whose trajectories and origins are in HexEWKB, the form in which Flink, which has no spatial
 library, passes a geometry on; shapely reads them. flightsStreamQuery1 draws the trajectories of
-the window from 8 to 9 o'clock, as one image of 300 dpi as flightsQuery1; flightsStreamQuery2
+the window from 8 to 9 o'clock, as one image of the printed pixels as flightsQuery1; flightsStreamQuery2
 draws the routes of the arrivals at Brussels as one image and their origins as vectors, as
 flightsQuery2 draws the departures.
 """

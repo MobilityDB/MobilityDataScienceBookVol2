@@ -176,7 +176,10 @@ http://localhost:8088 and the History Server of Spark at http://localhost:18080.
 ### Figures and measurements of the air traffic use case
 
 The directory `figures` holds the scripts that draw the figures of the chapter; `render.sh`
-renders the QGIS jobs that they write (see the comment at its top for `QGIS_PY`).
+renders the QGIS jobs that they write with `chapter3/figures/hybrid_pdf.py`, the renderer of
+the maps of the book, over the vector basemap of `chapter3/figures/vector_base.py`, and
+simplifies each map with `chapter7/figures/pdf_simplify.py` at the width at which the book
+prints it (see the comment at its top for `QGIS_PY` and `PIKEPDF_PY`).
 `flights_dashboard2.sql` writes into `out/` the answers of MobilityDB that the figures of
 dashboard 2 draw, from the tables of `flights/flights_build.sql` and
 `flights/flights_dashboards.sql`, and prints the closest pair and the place of its nearest
