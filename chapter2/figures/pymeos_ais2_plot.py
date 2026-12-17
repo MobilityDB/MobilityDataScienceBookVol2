@@ -22,8 +22,7 @@
 #
 
 """Last listing of the complete PyMEOS example of chapter 2: read one ship back from the table pymeos.Ships
-and plot its trajectory and SOG (figures pymeosais2_a/b). Run with PSYCOPG_IMPL=python: the PyMEOS
-psycopg loader decodes bytes, and the psycopg C implementation passes a memoryview."""
+and plot its trajectory and SOG (figures pymeosais2_a/b)."""
 import os
 from pathlib import Path
 

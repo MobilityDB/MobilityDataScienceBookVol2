@@ -85,7 +85,7 @@ DejaVu Sans at 6.67 points, the size whose x-height is that of the captions.
    (`pymeosais1_a/b`). `pymeos_ais2.py` runs the complete example into the table `pymeos.Ships`
    of the AIS database of the book (variables `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and
    `PGDATABASE`, by default those of the chapter and `ais`), and
-   `PSYCOPG_IMPL=python python3 pymeos_ais2_plot.py` reads one ship back and draws
+   `pymeos_ais2_plot.py` reads one ship back and draws
    `pymeosais2_a/b`. The three maps `pymeosais1_a/b` and `pymeosais2_a` share one size, one
    extent and the labelled towns (`pymeosais_view.py`); the extent is that of the trajectories
    written by `pymeos_ais1.py`, which therefore runs before both figure scripts.
