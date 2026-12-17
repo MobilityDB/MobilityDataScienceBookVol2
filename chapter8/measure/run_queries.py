@@ -121,7 +121,11 @@ for rnd in range(1, rounds + 1):
                   "ST_AsText(ST_GeomFromEWKB(unhex(asHexEWKB(trajectory(geoTransform(Trip, 4326)))))) AS WKT FROM MorningFlights")
             query("q2_rows", "SELECT ICAO24, CallSign, Km, ST_AsText(ST_GeomFromEWKB(unhex(asHexEWKB(Route)))) AS WKT, "
                   "ST_AsText(ST_GeomFromEWKB(unhex(asHexEWKB(Destination)))) AS Destination FROM BrusselsDepartures")
-            query("q3_rows", "SELECT Name, Flights, Km FROM CountryTraffic ORDER BY Name")
+            # The boundary of each country is that of the shapefile, as the notebook exports it
+            spark.sql(S[0])
+            query("q3_rows", "SELECT c.Name, c.Flights, c.Km, ST_AsText(i.geometry) AS WKT "
+                  "FROM CountryTraffic c, CountriesInput i "
+                  "WHERE trim(TRAILING chr(0) FROM i.NAME) = c.Name ORDER BY c.Name")
             query("q4_rows", "SELECT numInstants(Aircraft) AS Instants, maxValue(Aircraft) AS Peak, "
                   "startTimestamp(atValue(Aircraft, maxValue(Aircraft))) AS PeakTime, "
                   "twAvg(Aircraft) AS Average FROM AirborneCount")
