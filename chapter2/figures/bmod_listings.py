@@ -47,7 +47,8 @@ import pandas as pd
 import shapely.geometry as shp
 from shapely import wkb
 from pymeos import *
-from pymeos.plotters import TemporalPointSequenceSetPlotter, TemporalPointSequencePlotter
+from pymeos.plotters import (BoxPlotter, TemporalPointSequencePlotter,
+    TemporalPointSequenceSetPlotter, TemporalSequenceSetPlotter)
 
 D = DATA
 
@@ -141,7 +142,7 @@ communes.plot(color=communes["color"], ax=axes[0], alpha=0.4)
 TemporalPointSequencePlotter.plot_sequences_xy(
     trips["trip"], axes=axes[0], show_markers=False, show_grid=False)
 # the extent of the map pymeosbmod2_b: the trajectories and the communes
-bounds = gpd.GeoSeries(list(trips["trip"].apply(lambda tr: tr.to_shapely_geometry()))
+bounds = gpd.GeoSeries(list(trips["trip"].apply(lambda tr: tr.trajectory()))
     + list(communes.geometry)).total_bounds
 axes[0].set_xlim(bounds[0], bounds[2]); axes[0].set_ylim(bounds[1], bounds[3])
 save_panels(fig, axes[:1], ['pymeosbmod2_a'])
@@ -150,9 +151,9 @@ save_panels(fig, axes[:1], ['pymeosbmod2_a'])
 trips["trip"] = trips["trip"].apply(lambda tr: tr.set_srid(3857))
 brussels_inout_trajectories = trips.copy()
 brussels_inout_trajectories["inside"] = brussels_inout_trajectories["trip"].apply(
-    lambda tr: tr.at(brussels_geom))
+    lambda tr: tr.at_geom(brussels_geom))
 brussels_inout_trajectories["outside"] = brussels_inout_trajectories["trip"].apply(
-    lambda tr: tr.minus(brussels_geom))
+    lambda tr: tr.minus_geom(brussels_geom))
 head('inside/outside non-null', (brussels_inout_trajectories["inside"].notna().sum(),
                                   brussels_inout_trajectories["outside"].notna().sum()))
 fig, axes = plt.subplots(1, 2, figsize=(20, 10))
@@ -178,7 +179,7 @@ del brussels_inout_trajectories
 commune_trajectories = trips.copy()
 for _, row in communes.iterrows():
     commune_trajectories[f'{row["name"]}-trajectory'] = commune_trajectories[
-        "trip"].apply(lambda tr: tr.at(row["geom"]))
+        "trip"].apply(lambda tr: tr.at_geom(row["geom"]))
     commune_trajectories[f'{row["name"]}-distance'] = commune_trajectories[
         f'{row["name"]}-trajectory'].apply(lambda tr: tr.length() if tr else 0)
 distances = commune_trajectories[["vehicle", "startdate", "seq", *(f"{commune}-distance"
@@ -211,9 +212,9 @@ del commune_trajectories
 tolerance = 20
 simplifications = trips.copy()
 simplifications["dp"] = simplifications["trip"].apply(
-    lambda tr: tr.simplify_douglas_peucker(tolerance))
+    lambda tr: tr.douglas_peucker_simplify(tolerance, syncdist=False))
 simplifications["sed"] = simplifications["trip"].apply(
-    lambda tr: tr.simplify_douglas_peucker(tolerance, synchronized=True))
+    lambda tr: tr.douglas_peucker_simplify(tolerance, syncdist=True))
 # The instants that each simplification keeps of the trip 495, which the maps
 # pymeossimplifications-trip_a, _b and _c of fig_pymeossimplifications_trip.py draw over the base map
 east_west = simplifications.iloc[495]
@@ -222,9 +223,9 @@ for key, name in (("dp", "DP"), ("sed", "SED")):
          (east_west[key].num_instants(), east_west["trip"].num_instants()))
 fig, axes = plt.subplots(1, 3, figsize=(30, 10))
 for _, trip in simplifications.iterrows():
-    trip["trip"].plot(axes=axes[0])
-    trip["dp"].plot(axes=axes[1])
-    trip["sed"].plot(axes=axes[2])
+    TemporalPointSequencePlotter.plot_xy(trip["trip"], axes=axes[0])
+    TemporalPointSequencePlotter.plot_xy(trip["dp"], axes=axes[1])
+    TemporalPointSequencePlotter.plot_xy(trip["sed"], axes=axes[2])
 save_panels(fig, axes, ['pymeossimplifications_a', 'pymeossimplifications_b', 'pymeossimplifications_c'])
 distances = simplifications[["vehicle", "startdate", "seq"]].copy()
 distances["trip"] = simplifications["trip"].apply(lambda tr: tr.num_instants())
@@ -241,55 +242,56 @@ head('overall dp%, sed%', (distances["dp"].sum() * 100 / distances["trip"].sum()
 del simplifications
 
 # Aggregation
-extent_bulk = TemporalPointExtentAggregator.aggregate(trips["trip"])
-tcount_bulk = TemporalPeriodCountAggregator.aggregate(trips["trip"])
+extent_bulk = TGeomPoint.extent(trips["trip"])
+tcount_bulk = TGeomPoint.t_count(trips["trip"])
 head('extent_bulk', extent_bulk)
 head('tcount_bulk', str(tcount_bulk)[:700])
 head('tcount_bulk max', tcount_bulk.max_value())
 fig, axes = plt.subplots(1, 2, figsize=(20, 10))
-extent_bulk.plot_xy(axes=axes[0], color="blue", draw_filling=False, label="Spatial Extent")
+BoxPlotter.plot_stbox_xy(extent_bulk, axes=axes[0], color="blue", draw_filling=False,
+    label="Spatial Extent")
 for _, trip in trips.iterrows():
-    trip["trip"].plot(axes=axes[0], show_markers=False)
-tcount_bulk.plot(axes=axes[1], label="Temporal Count", color="g")
-axes[1].axvline(extent_bulk.tmin(), color="red", label="Temporal Extent")
-axes[1].axvline(extent_bulk.tmax(), color="red")
+    TemporalPointSequencePlotter.plot_xy(trip["trip"], axes=axes[0], show_markers=False)
+TemporalSequenceSetPlotter.plot(tcount_bulk, axes=axes[1], label="Temporal Count", color="g")
+axes[1].axvline(extent_bulk.t_min(), color="red", label="Temporal Extent")
+axes[1].axvline(extent_bulk.t_max(), color="red")
 axes[0].legend()
 axes[1].legend()
 save_panels(fig, axes, ['pymeosbmod9_a', 'pymeosbmod9_b'])
 
 day_trips = (trips["trip"]
-    .apply(lambda tr: tr.at(TsTzSpan("[2020-06-01 08:00:00, 2020-06-01 12:00:00]")))
+    .apply(lambda tr: tr.at_tstzspan(TsTzSpan("[2020-06-01 08:00:00, 2020-06-01 12:00:00]")))
     .dropna())
-day_extent = TemporalPointExtentAggregator.aggregate(day_trips)
-day_tcount = TemporalPeriodCountAggregator.aggregate(day_trips)
+day_extent = TGeomPoint.extent(day_trips)
+day_tcount = TGeomPoint.t_count(day_trips)
 head('len(day_trips)', len(day_trips))
 head('day_extent', day_extent)
 head('day_tcount', str(day_tcount)[:700])
 head('day_tcount max', day_tcount.max_value())
 fig, axes = plt.subplots(1, 2, figsize=(20, 10))
-day_extent.plot_xy(axes=axes[0], color="blue", draw_filling=False, label="Spatial Extent")
+BoxPlotter.plot_stbox_xy(day_extent, axes=axes[0], color="blue", draw_filling=False,
+    label="Spatial Extent")
 for trip in day_trips:
-    trip.plot(axes=axes[0], show_markers=False)
-day_tcount.plot(axes=axes[1], label="Temporal Count", color="g")
-axes[1].axvline(day_extent.tmin(), color="red", label="Temporal Extent")
-axes[1].axvline(day_extent.tmax(), color="red")
+    TemporalPointSequenceSetPlotter.plot_xy(trip.sequences(), axes=axes[0], show_markers=False)
+TemporalSequenceSetPlotter.plot(day_tcount, axes=axes[1], label="Temporal Count", color="g")
+axes[1].axvline(day_extent.t_min(), color="red", label="Temporal Extent")
+axes[1].axvline(day_extent.t_max(), color="red")
 axes[0].legend()
 axes[1].legend()
 save_panels(fig, axes, ['pymeosbmod5_a', 'pymeosbmod5_b'])
 
-extent_aggregator = TemporalPointExtentAggregator.start_aggregation()
-count_aggregator = TemporalPeriodCountAggregator.start_aggregation()
-for trip in trips["trip"]:
-    extent_aggregator.add(trip)
-    count_aggregator.add(trip)
-extent_stream = extent_aggregator.aggregation()
-count_stream = count_aggregator.aggregation()
+def trip_stream():
+    # The trips one at a time, as they would arrive from a file or a socket
+    for trip in trips["trip"]:
+        yield trip
+extent_stream = TGeomPoint.extent(trip_stream())
+count_stream = TGeomPoint.t_count(trip_stream())
 head('stream == bulk', (str(extent_stream) == str(extent_bulk), str(count_stream) == str(tcount_bulk)))
 
 # Tiling
-tiled_trips = trips["trip"].apply(lambda tr: tr.space_split(5e3))
+tiled_trips = trips["trip"].apply(lambda tr: tr.space_split(5e3)[0])
 speeds = trips["trip"].apply(lambda tr: tr.speed())
-tiled_speeds = speeds.apply(lambda sp: sp.value_time_split(10, "1 day", 0, "2020-06-01"))
+tiled_speeds = speeds.apply(lambda sp: sp.value_time_split(10, "1 day", 0, "2020-06-01")[0])
 pd.set_option('display.width', 200)
 head('tiled_trips', tiled_trips)
 head('tiled_speeds', tiled_speeds)
@@ -301,44 +303,48 @@ with open(f'{OUT}/pymeosbmod10.txt', 'w') as f:
 # The ground of the tiles of Fig. 2.39 for the map of Fig. 2.38, and for the speed charts of both the
 # values up to the top of the speed tiles of 10 m/s that hold data
 grid = extent_bulk.space_tiles(5e3)
-BOUNDS['pymeosbmod11_a'] = (min(t.xmin() for t in grid), min(t.ymin() for t in grid),
-                            max(t.xmax() for t in grid), max(t.ymax() for t in grid))
+BOUNDS['pymeosbmod11_a'] = (min(t.x_min() for t in grid), min(t.y_min() for t in grid),
+                            max(t.x_max() for t in grid), max(t.y_max() for t in grid))
 SPEED_TOP = 10 * math.ceil(max(sp.max_value() for sp in speeds) / 10)
 fig, axes = plt.subplots(1, 2, figsize=(20, 10))
 for tiled_trip in tiled_trips:
     for traj in tiled_trip:
-        traj.plot(axes=axes[0], show_markers=False, rasterized=True)
+        TemporalPointSequenceSetPlotter.plot_xy(traj.sequences(), axes=axes[0], show_markers=False,
+            rasterized=True)
 for tiled_speed in tiled_speeds:
     for traj in tiled_speed:
-        traj.plot(axes=axes[1], show_markers=False, rasterized=True)
+        TemporalSequenceSetPlotter.plot(traj.sequences(), axes=axes[1], show_markers=False,
+            rasterized=True)
 axes[1].set_ylim(-0.03 * SPEED_TOP, SPEED_TOP)
 save_panels(fig, axes, ['pymeosbmod11_a', 'pymeosbmod11_b'])
 del tiled_trips, tiled_speeds
 
 extent_tiles = extent_bulk.space_tiles(5e3)
-speed_extent = TemporalNumberExtentAggregator.aggregate(speeds)
-speed_tiles = speed_extent.tile(10, "1 day", 0.0, "2020-06-01")
+speed_extent = TFloat.extent(speeds)
+speed_tiles = speed_extent.value_time_tiles_float(10, "1 day", 0.0, "2020-06-01")
 head('speed_extent', speed_extent)
 head('#extent_tiles, #speed_tiles', (len(extent_tiles), len(speed_tiles)))
 fig, axes = plt.subplots(1, 2, figsize=(20, 10))
 for tile, color in zip(extent_tiles, distinctipy.get_colors(len(extent_tiles), rng=0)):
-    tile.plot_xy(axes=axes[0], color="black", draw_filling=False)
+    BoxPlotter.plot_stbox_xy(tile, axes=axes[0], color="black", draw_filling=False)
     for trip in trips["trip"]:
-        trip_in_tile = trip.at(tile)
+        trip_in_tile = trip.at_stbox(tile)
         if trip_in_tile is not None:
-            trip_in_tile.plot(axes=axes[0], color=color, show_markers=False, rasterized=True)
+            TemporalPointSequenceSetPlotter.plot_xy(trip_in_tile.sequences(), axes=axes[0],
+                color=color, show_markers=False, rasterized=True)
 for tile, color in zip(speed_tiles, distinctipy.get_colors(len(speed_tiles), rng=0)):
-    tile.plot(axes=axes[1], color="black", draw_filling=False)
+    BoxPlotter.plot_tbox(tile, axes=axes[1], color="black", draw_filling=False)
     for speed in speeds:
-        speed_in_tile = speed.at(tile)
+        speed_in_tile = speed.at_tbox(tile)
         if speed_in_tile is not None:
-            speed_in_tile.plot(axes=axes[1], color=color, show_markers=False, rasterized=True)
+            TemporalSequenceSetPlotter.plot(speed_in_tile.sequences(), axes=axes[1], color=color,
+                show_markers=False, rasterized=True)
 axes[1].set_ylim(-0.03 * SPEED_TOP, SPEED_TOP)
 save_panels(fig, axes, ['pymeosbmod7_a', 'pymeosbmod7_b'])
 
 data = []
 for tile in extent_tiles:
-    intersections = trips["trip"].apply(lambda tr: tr.at(tile)).dropna()
+    intersections = trips["trip"].apply(lambda tr: tr.at_stbox(tile)).dropna()
     if len(intersections) == 0:
         continue
     count = len(intersections)
@@ -351,7 +357,7 @@ spatial_aggregates.assign(tile=spatial_aggregates.tile.astype(str)).to_csv(f'{OU
 
 data = []
 for tile in speed_tiles:
-    intersections = speeds.apply(lambda tr: tr.at(tile)).dropna()
+    intersections = speeds.apply(lambda tr: tr.at_tbox(tile)).dropna()
     if len(intersections) == 0:
         continue
     count = len(intersections)

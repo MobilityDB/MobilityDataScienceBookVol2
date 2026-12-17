@@ -54,31 +54,31 @@ MARGIN = 1000                              # meters around the extent of the dat
 
 def draw(name, groups):
     # --- the listing printed in the chapter; (a) stops after the first group --------------
-    total_extent = TemporalPointExtentAggregator.aggregate(trips["trip"])
-    extent_aggregator = TemporalPointExtentAggregator.start_aggregation()
+    total_extent = TGeomPoint.extent(trips["trip"])
+    extent = None
     m = folium.Map(tiles=None)
     VectorTiles("positron-city").add_to(m)
     extents = [(total_extent, "red")]
     for i, color in ((40, "blue"), (80, "green"))[:groups]:
         group = trips["trip"][i - 40:i]
-        for trip in group:
-            extent_aggregator.add(trip)
-        gpd.GeoSeries(group.apply(lambda tr: tr.to_shapely_geometry()), crs=3857).explore(
+        # The extent of the group, combined with the extent of the trips before it
+        part = TGeomPoint.extent(group)
+        extent = part if extent is None else STBox.extent([extent, part])
+        gpd.GeoSeries(group.apply(lambda tr: tr.trajectory()), crs=3857).explore(
             m=m, color=color, style_kwds={"weight": 1.5})
-        extent = extent_aggregator.aggregation()
         extents.append((extent, color))
         print(f"{i} trips:", extent)
     for extent, color in extents:
-        box = shp.box(extent.xmin(), extent.ymin(), extent.xmax(), extent.ymax())
+        box = shp.box(extent.x_min(), extent.y_min(), extent.x_max(), extent.y_max())
         gpd.GeoSeries([box], crs=3857).explore(m=m, color=color,
             style_kwds={"fill": False, "weight": 2})
     # ------------------------------------------------------------------------------------------
     print('700 trips:', total_extent)
-    b = gpd.GeoSeries([shp.box(total_extent.xmin(), total_extent.ymin(), total_extent.xmax(),
-        total_extent.ymax()).buffer(MARGIN, join_style='mitre')], crs=3857).to_crs(4326).total_bounds
+    b = gpd.GeoSeries([shp.box(total_extent.x_min(), total_extent.y_min(), total_extent.x_max(),
+        total_extent.y_max()).buffer(MARGIN, join_style='mitre')], crs=3857).to_crs(4326).total_bounds
     css_w = 420
-    css_h = round(css_w * (total_extent.ymax() - total_extent.ymin() + 2 * MARGIN) /
-                  (total_extent.xmax() - total_extent.xmin() + 2 * MARGIN))
+    css_h = round(css_w * (total_extent.y_max() - total_extent.y_min() + 2 * MARGIN) /
+                  (total_extent.x_max() - total_extent.x_min() + 2 * MARGIN))
     html = f'{OUT}/{name}.html'
     m.save(html)
     print_map(html, f'{OUT}/{name}.pdf', css_w, css_h, W_IN, round(W_IN * css_h / css_w, 4),

@@ -47,9 +47,9 @@ trips = pd.read_csv(f'{D}/trips.csv', converters={'trip': TGeomPointSeq})
 tolerance = 20
 simplifications = trips.copy()
 simplifications["dp"] = simplifications["trip"].apply(
-    lambda tr: tr.simplify_douglas_peucker(tolerance))
+    lambda tr: tr.douglas_peucker_simplify(tolerance, syncdist=False))
 simplifications["sed"] = simplifications["trip"].apply(
-    lambda tr: tr.simplify_douglas_peucker(tolerance, synchronized=True))
+    lambda tr: tr.douglas_peucker_simplify(tolerance, syncdist=True))
 
 # --- the listing printed in the chapter -------------------------------------------------
 from shapely.geometry import LineString, MultiPoint
@@ -67,19 +67,19 @@ for key, color in (("trip", "green"), ("dp", "red"), ("sed", "blue")):
 # ------------------------------------------------------------------------------------------
 
 print(trip[["vehicle", "startdate", "seq"]].to_dict(), {k: trip[k].num_instants() for k in maps},
-      {k: round(trip["trip"].distance(trip[k]).max_value(), 1) for k in ("dp", "sed")})
+      {k: round(trip["trip"].t_distance(trip[k]).max_value(), 1) for k in ("dp", "sed")})
 
 # The maps are laid out at the scale of zoom 12.149: a Web Mercator metre is 256 * 2^ZOOM / 40075016
 # CSS px (40075016 m being the equator), of MM_PER_PX mm each, over the extent of the trip with a
 # margin of 4% of its width and of its height plus 300 m
 ZOOM = 12.149
-b = trip["trip"].bounding_box()
-dx, dy = (b.xmax() - b.xmin()) * 0.04, (b.ymax() - b.ymin()) * 0.04 + 300
+b = trip["trip"].to_stbox()
+dx, dy = (b.x_max() - b.x_min()) * 0.04, (b.y_max() - b.y_min()) * 0.04 + 300
 px_per_m = 256 * 2 ** ZOOM / 40075016
-css_w = round((b.xmax() - b.xmin() + 2 * dx) * px_per_m)
-css_h = round((b.ymax() - b.ymin() + 2 * dy) * px_per_m)
+css_w = round((b.x_max() - b.x_min() + 2 * dx) * px_per_m)
+css_h = round((b.y_max() - b.y_min() + 2 * dy) * px_per_m)
 width_mm, height_mm = css_w * MM_PER_PX, css_h * MM_PER_PX
-ext = gpd.GeoSeries(gpd.points_from_xy([b.xmin() - dx, b.xmax() + dx], [b.ymin() - dy, b.ymax() + dy]),
+ext = gpd.GeoSeries(gpd.points_from_xy([b.x_min() - dx, b.x_max() + dx], [b.y_min() - dy, b.y_max() + dy]),
                     crs=3857).to_crs(4326)
 w, s, e, n = ext.total_bounds
 for panel, key in zip("abc", maps):

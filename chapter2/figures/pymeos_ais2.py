@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('CH2_DATA', HERE / 'data'))  # input data, see README.md
 import pandas as pd
 from pymeos import *
+from shapely import Point
 from pymeos.db.psycopg import MobilityDB
 
 pymeos_initialize()
@@ -60,16 +61,16 @@ comparisons = []
 for k in range(0, len(mmsis), B):
     part = ais[ais["mmsi"].isin(mmsis[k:k + B])].copy()
     part["instant"] = part.apply(
-        lambda row: TGeogPointInst(point=(row["lon"], row["lat"]), timestamp=row["t"]), axis=1)
+        lambda row: TGeogPointInst.make(Point(row["lon"], row["lat"]), row["t"]), axis=1)
     part["sog"] = part.apply(
-        lambda row: TFloatInst(value=row["sog"], timestamp=row["t"]), axis=1)
+        lambda row: TFloatInst.make(row["sog"], row["t"]), axis=1)
     part.drop(["lat", "lon"], axis=1, inplace=True)
     trajectories = (
         part.groupby("mmsi")
         .aggregate(
             {
-                "instant": lambda x: TGeogPointSeq.from_instants(x, upper_inc=True),
-                "sog": lambda x: TFloatSeq.from_instants(x, upper_inc=True),
+                "instant": lambda x: TGeogPointSeq.make(list(x), True, True, "linear", True),
+                "sog": lambda x: TFloatSeq.make(list(x), True, True, "linear", True),
             }
         ).rename({"instant": "trajectory"}, axis=1)
     )

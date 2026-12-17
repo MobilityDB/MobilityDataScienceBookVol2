@@ -32,7 +32,7 @@ DATA = Path(os.environ.get('CH2_DATA', Path(__file__).resolve().parent / 'data')
 import geopandas as gpd
 import movingpandas as mpd
 import pandas as pd
-from pymeos import pymeos_initialize, TGeogPointSeq, TGeogPointInst, TPointInst
+from pymeos import pymeos_initialize, TGeogPointSeq, TGeogPointInst
 
 pymeos_initialize()
 
@@ -54,9 +54,9 @@ wkt = extract_wkt_from_traj_vectorized(original_traj)
 sequence = TGeogPointSeq(string=wkt)
 print("string ctor", repr(sequence)[:300], sequence.num_instants())
 
-instants = wkt[1:-1].split(', ')
-sequence = TGeogPointSeq(instant_list=instants, normalize=False)
-sequenceNorm = TGeogPointSeq(instant_list=instants, normalize=True)
+instants = [TGeogPointInst(string=s) for s in wkt[1:-1].split(', ')]
+sequence = TGeogPointSeq.make(instants, True, True, "linear", False)
+sequenceNorm = TGeogPointSeq.make(instants, True, True, "linear", True)
 print(repr(sequence)[:300])
 print(repr(sequenceNorm)[:300])
 print("sequence.length()", sequence.length())
@@ -65,26 +65,26 @@ print("sequenceNorm.length()", sequenceNorm.length())
 print("sequenceNorm.num_instants()", sequenceNorm.num_instants())
 print("reduction %", 100 * (1 - sequenceNorm.num_instants() / sequence.num_instants()))
 
-pymeos_simplified = sequence.simplify_douglas_peucker(synchronized=True, distance=0.005)
-exportedPymeosMp = mpd.Trajectory(pymeos_simplified.to_geometric().to_dataframe(), 1)
+pymeos_simplified = sequence.douglas_peucker_simplify(dist=0.005, syncdist=True)
+exportedPymeosMp = mpd.Trajectory(pymeos_simplified.to_tgeompoint().to_dataframe(), 1)
 print("pymeos_simplified", exportedPymeosMp)
 exportedPymeosMp.to_point_gdf().to_file(f"{DATA}/pymeosais1_a.gpkg")
 
-traj = mpd.Trajectory(sequence.to_geometric().to_dataframe(), 1)
+traj = mpd.Trajectory(sequence.to_tgeompoint().to_dataframe(), 1)
 mpd_generalized = mpd.TopDownTimeRatioGeneralizer(traj).generalize(tolerance=0.005)
 print("mpd_generalized", mpd_generalized)
 print("mpd_generalized columns", list(mpd_generalized.df.columns))
 mpd_generalized.to_point_gdf().to_file(f"{DATA}/pymeosais1_b.gpkg")
 
 
-def create_point(row) -> TPointInst:
+def create_point(row) -> TGeogPointInst:
     return TGeogPointInst(string=f"{row['geometry']}@{row.name}")
 
 
 original_traj.df['MEOS Point'] = original_traj.df.apply(create_point, axis=1)
-sequence = TGeogPointSeq(instant_list=original_traj.df['MEOS Point'], normalize=False)
-dp_simplified_pymeos = sequence.simplify_douglas_peucker(synchronized=True, distance=0.001)
-dp_simplified_mp = mpd.Trajectory(dp_simplified_pymeos.to_geometric().to_dataframe(),
+sequence = TGeogPointSeq.make(list(original_traj.df['MEOS Point']), True, True, "linear", False)
+dp_simplified_pymeos = sequence.douglas_peucker_simplify(dist=0.001, syncdist=True)
+dp_simplified_mp = mpd.Trajectory(dp_simplified_pymeos.to_tgeompoint().to_dataframe(),
                                   traj_id=219026257)
 mp_generalized = mpd.DouglasPeuckerGeneralizer(original_traj).generalize(tolerance=0.001)
 print("dp_simplified_mp", dp_simplified_mp.size(), dp_simplified_mp.get_length())

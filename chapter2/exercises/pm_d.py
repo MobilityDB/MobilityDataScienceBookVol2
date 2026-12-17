@@ -28,7 +28,7 @@ pymeos_initialize("UTC")
 seq = TFloatSeq("[1@2020-01-01, 3@2020-01-03]")
 print(seq._inner)
 # <cdata 'TSequence *' 0x...>
-print(seq.value_at_timestamp(datetime(2020, 1, 2, tzinfo=timezone.utc)))
+print(seq.value_at_timestamptz(datetime(2020, 1, 2, tzinfo=timezone.utc)))
 # 2.0
 ss = TFloatSeqSet("{[1@2020-01-01, 3@2020-01-03], [5@2020-01-05, 6@2020-01-06]}")
 print([type(s).__name__ for s in ss.sequences()])
