@@ -74,7 +74,8 @@ the OSM Shortbread tile server.
 | Regular and adaptive tiling of the same trip | `hybrid_pdf.py` |
 | One crossing of a ferry from Rødby to Puttgarden | `hybrid_pdf.py` |
 
-`hybrid_pdf.py` writes a map as a vector PDF: the basemap, the data layers, the colorbar and the
+`hybrid_pdf.py`, the renderer of the maps of the book in `chapter3/figures`, writes a map as a
+vector PDF: the basemap, the data layers, the colorbar and the
 legend are vectors, and only a raster data layer is an embedded image. `tracks_image_pdf.py` writes
 the layers whose path contains a given string as one lossless image between the vector layers below
 and above them. `inorder_figures.py` reads the Parquet files of one day of the layouts `L0`, `L0X`,

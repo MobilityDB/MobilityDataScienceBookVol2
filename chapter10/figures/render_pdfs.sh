@@ -70,7 +70,10 @@ render() {
   local stage=$1 writer=$2 job=$3 pdf=$4
   shift 4
   cd "$stage"
-  cp "$HERE/$writer" "$LAKEHOUSE/benchmark/planar/coverfig/render_map.py" .
+  # hybrid_pdf.py is the renderer of the maps of the book, in chapter3/figures
+  local src="$HERE/$writer"
+  [ -f "$src" ] || src="$HERE/../../chapter3/figures/$writer"
+  cp "$src" "$LAKEHOUSE/benchmark/planar/coverfig/render_map.py" .
   qgis "$writer" "$job" "$pdf" "$@"
   [ -s "$pdf" ] || { echo "render_pdfs.sh: no $stage/$pdf" >&2; exit 1; }
   cp "$pdf" "$OUT/$pdf"

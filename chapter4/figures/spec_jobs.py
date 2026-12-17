@@ -22,12 +22,13 @@
 #
 
 """Write, for each map figure of a spec of figlib.py (spec_ais.json, spec_nuscenes.json), the job
-job_<figure>.json that chapter3/figures/storms_qgis_map.py draws as the vector PDF <figure>.pdf,
-as chapter3/figures/noise_region_job.py writes the job of a map of vessels of chapter 3: the
-OpenStreetMap Shortbread basemap of the book with its buildings and streets, the extent of the
-spec in EPSG:3857 with the height that keeps its proportions, and the layers of the spec bottom
-to top (the spec lists them top first), each with the style of the spec as a QGIS symbol; a
-layer without features is left out. render.sh draws the jobs.
+job_<figure>.json that chapter3/figures/hybrid_pdf.py draws as the vector PDF <figure>.pdf, as
+chapter3/figures/noise_region_job.py writes the job of a map of vessels of chapter 3: the vector
+basemap of chapter3/figures/vector_base.py with its rivers, buildings and streets, merged into
+base_<figure>.gpkg at the width at which the book prints the figure, the extent of the spec in
+EPSG:3857 with the height that keeps its proportions, and the layers of the spec bottom to top
+(the spec lists them top first), each with the style of the spec as a QGIS symbol; a layer
+without features is left out. render.sh draws the jobs.
 
 Usage: python3 spec_jobs.py <spec.json>     (in $OUT, where the GeoJSON layers are)
 """
@@ -36,10 +37,12 @@ import math
 import os
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                "chapter3", "figures"))
+from vector_base import basemap  # noqa: E402
+
 DPI = 300
 LAND, WATER = "#f2efe9", "#aad3df"
-BASE = {"type": "shortbread", "water": WATER, "streets": "#ffffff", "buildings": "#d9d0c9",
-        "border": None}
 R = 6378137.0
 
 
@@ -49,7 +52,7 @@ def merc(lon, lat):
 
 
 def layer(spec):
-    """A layer of a job of storms_qgis_map.py from a layer of a spec of figlib.py"""
+    """A layer of a job of hybrid_pdf.py from a layer of a spec of figlib.py"""
     kind = spec["type"]
     if kind == "polygon":
         style = {"color": spec.get("fill", "0,0,255,80"),
@@ -75,8 +78,11 @@ for fig in json.load(open(sys.argv[1])):
     layers = [layer(s) for s in reversed(fig["layers"])
               if json.load(open(s["file"]))["features"]]
     name = os.path.splitext(fig["out"])[0]
-    job = {"output": f"{name}.pdf", "crs": "EPSG:3857", "extent": [x0, x1, y0, y1],
+    base = basemap(".", f"base_{name}", "EPSG:3857", [x0, x1, y0, y1], fig["print_width_mm"],
+                   WATER, LAND, rivers=True, buildings="#d9d0c9", streets="#ffffff")
+    job = {"output": f"{name}.pdf", "crs": "EPSG:3857", "extent": [x0, y0, x1, y1],
            "size": [width, height], "dpi": DPI, "land": LAND,
-           "layers": [BASE] + layers}
+           "print_width_mm": fig["print_width_mm"], "layers": base + layers}
     json.dump(job, open(f"job_{name}.json", "w"), indent=1)
-    print(f"job_{name}.json", width, height, len(layers), "layers")
+    print(f"job_{name}.json", round(fig["print_width_mm"], 2), width, height, len(layers),
+          "layers")

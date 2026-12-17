@@ -23,14 +23,16 @@
 
 # Writes a map figure as a vector PDF: the OSM Shortbread vector-tile basemap, the data layers, their
 # labels, the colorbar and the legend are all vectors, so that the basemap, cells, tracks and outlines
-# stay sharp at any zoom; only a raster data layer (a bathymetry, a slope) is an embedded image.
+# stay sharp at any zoom; only a raster data layer (a bathymetry, a slope) and a dense data layer
+# marked "image" are embedded images.
 # <python of QGIS> hybrid_pdf.py <job.json> <out.pdf>
 # The job is a job of chapter5/figures/render_map.py (crs, extent, size, dpi, land, layers,
 # optional colorbar, legend, fonts and print_width_mm, the width at which the book prints the figure,
-# which makes each raster layer an image of the printed pixels), its layers bottom to top;
-# render_map.py is imported from the directory of this script, where make_figures.sh copies both.
+# which makes each raster layer and each layer marked "image" an image of the printed pixels), its
+# layers bottom to top. render_map.py is imported from the directory RENDER_MAP_DIR names, else
+# from the directory of this script, where the scripts of the figures copy both.
 import json, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])))
+sys.path.insert(0, os.environ.get('RENDER_MAP_DIR') or os.path.dirname(os.path.abspath(sys.argv[0])))
 import render_map as rm
 from qgis.core import (QgsApplication, QgsMapSettings, QgsMapRendererCustomPainterJob,
     QgsCoordinateReferenceSystem, QgsRectangle, QgsProject, QgsCoordinateTransform, QgsVectorTileLayer,
@@ -53,7 +55,7 @@ w, h = job['size']; dpi = job.get('dpi', 300)
 # The layers bottom to top, built as render_map.main builds them
 layers = []
 for spec in job['layers']:
-    # A layer that states no type is a vector layer, as in the jobs of storms_qgis_map.py
+    # A layer that states no type is a vector layer
     spec.setdefault('type', 'vector')
     if spec['type'] == 'shortbread':
         # The renderers of the book take two (water, border) or five arguments
@@ -65,6 +67,17 @@ for spec in job['layers']:
         layers.append(rm.raster_layer(spec))
     else:
         layers.append(rm.vector_layer(spec))
+        # "color_field": the color of each feature is read from that attribute ("r,g,b,a"): the
+        # stroke of a line, the fill of a polygon or a marker
+        if 'color_field' in spec:
+            from qgis.core import QgsProperty, QgsSymbolLayer
+            sl = layers[-1].renderer().symbol().symbolLayer(0)
+            key = (QgsSymbolLayer.PropertyStrokeColor if spec.get('kind') == 'line'
+                   else QgsSymbolLayer.PropertyFillColor)
+            sl.setDataDefinedProperty(key, QgsProperty.fromField(spec['color_field']))
+# The layers drawn as images of the printed pixels: the rasters, and the dense layers marked "image"
+images = {id(l) for l, spec in zip(layers, job['layers'])
+          if isinstance(l, QgsRasterLayer) or spec.get('image')}
 for l in layers:
     QgsProject.instance().addMapLayer(l, False)
 # Each tile of the basemap is clipped on its own, and a reprojected tile edge leaves a hairline of land
@@ -85,8 +98,7 @@ for l in layers:
 def draw_text(painter, t):
     """Draw the text t["text"] as vectors at the point (t["x"], t["y"]) of the map, in the CRS of the
     job, on the side t["anchor"] of the point ("above", "left" or "right") at t["gap"] points from
-    it, in the font t["font"] of t["size"] points, black with a thin halo of the land color: the
-    #draw_text of storms_qgis_map.py, which drew the texts of the maps of this chapter."""
+    it, in the font t["font"] of t["size"] points, black with a thin halo of the land color."""
     ex = ms.extent()
     px = (t["x"] - ex.xMinimum()) / ex.width() * w
     py = (ex.yMaximum() - t["y"]) / ex.height() * h
@@ -135,13 +147,14 @@ p = QPainter(pdf)
 if 'print_width_mm' not in job:
     QgsMapRendererCustomPainterJob(ms, p).renderSynchronously()
 else:
-    # The job names the width at which the book prints the figure: each raster layer is then one
-    # image of the pixels of the printed figure at the job's dpi, so that a viewer or a printer draws
-    # it without resampling, and the layers between the rasters are drawn as vectors above and below
+    # The job names the width at which the book prints the figure: each raster layer and each layer
+    # marked "image" is then one image of the pixels of the printed figure at the job's dpi, so that
+    # a viewer or a printer draws it without resampling, and the layers between them are drawn as
+    # vectors above and below
     iw = round(job['print_width_mm'] / 25.4 * dpi); ih = round(iw * h / w)
     runs = []
     for l in layers:
-        if runs and isinstance(l, QgsRasterLayer) == isinstance(runs[-1][0], QgsRasterLayer):
+        if runs and (id(l) in images) == (id(runs[-1][0]) in images):
             runs[-1].append(l)
         else:
             runs.append([l])
@@ -149,7 +162,7 @@ else:
         s = QgsMapSettings(ms); s.setLayers(list(reversed(run)))
         if i > 0:
             s.setBackgroundColor(QColor(0, 0, 0, 0))
-        if isinstance(run[0], QgsRasterLayer):
+        if id(run[0]) in images:
             s.setOutputSize(QSize(iw, ih)); s.setOutputDpi(dpi * iw / w)
             img = QImage(iw, ih, QImage.Format_ARGB32); img.fill(s.backgroundColor())
             ip = QPainter(img)

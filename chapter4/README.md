@@ -120,9 +120,11 @@ number of their answers, with Python alone:
 each figure and write its layers as GeoJSON, together with a spec of the map
 figures (the layers, their styles, the extent, and the size), and `render.sh`
 draws each spec as vector PDFs in the Python of QGIS, over the OpenStreetMap
-Shortbread vector tiles, with `spec_jobs.py`, which writes a job per figure,
-and the renderer of the maps of vessels of chapter 3
-(`chapter3/figures/storms_qgis_map.py`). The figures that are not maps are drawn by
+Shortbread vector tiles merged by `chapter3/figures/vector_base.py`, with
+`spec_jobs.py`, which writes a job per figure, and the renderer of the maps of
+the book (`chapter3/figures/hybrid_pdf.py`); `pdf_simplify.py` of
+`chapter7/figures` simplifies each map at the width at which the book prints it
+(PIKEPDF_PY, a Python with pikepdf and shapely). The figures that are not maps are drawn by
 `export_nuscenes.py` with matplotlib. The databases are named by the PostgreSQL
 environment variables, and by `AIS_DB` and `NUSCENES_DB` (default: `ais` and
 `nuscenes`). `QGIS_PY` names the Python of QGIS, for instance `python3` on a

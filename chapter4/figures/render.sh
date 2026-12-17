@@ -25,9 +25,11 @@
 # Render the map figures of a spec as vector PDFs in the directory $OUT (default:
 # the working directory), which holds the layers and the spec written by an
 # export script; the spec names its layers and its outputs relative to $OUT.
-# spec_jobs.py writes a job per figure, which chapter3/figures/storms_qgis_map.py
-# draws over the OpenStreetMap Shortbread basemap of the book, as it draws the
-# maps of vessels of chapter 3.
+# spec_jobs.py writes a job per figure over the vector basemap of
+# chapter3/figures/vector_base.py, which chapter3/figures/hybrid_pdf.py draws as
+# it draws the maps of vessels of chapter 3, and pdf_simplify.py of
+# chapter7/figures simplifies its lines below half a pixel of the width at which
+# the book prints it, with the Python of PIKEPDF_PY (pikepdf and shapely).
 # Usage: render.sh <spec.json>
 # QGIS_PY is the Python of QGIS, for instance python3 on a Linux installation of
 # QGIS; by default it is the QGIS 3.40 installation of Windows called from WSL,
@@ -36,14 +38,15 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${OUT:-$PWD}
 cd "$OUT"
-cp "$HERE/../../chapter3/figures/storms_qgis_map.py" .
-python3 "$HERE/spec_jobs.py" "$1" | while read -r job rest; do
+cp "$HERE/../../chapter3/figures/hybrid_pdf.py" "$HERE/../../chapter5/figures/render_map.py" .
+python3 "$HERE/spec_jobs.py" "$1" | while read -r job mm rest; do
   pdf=${job#job_}; pdf=${pdf%.json}.pdf
   if [ -n "$QGIS_PY" ]; then
-    timeout 900 $QGIS_PY storms_qgis_map.py "$job" "$pdf"
+    timeout 900 $QGIS_PY hybrid_pdf.py "$job" "$pdf"
   else
     QGIS=$(ls -d "/mnt/c/Program Files/QGIS 3.40"* | sort -V | tail -1)
     timeout 900 cmd.exe /c "C:\\Program Files\\$(basename "$QGIS")\\bin\\python-qgis-ltr.bat" \
-      storms_qgis_map.py "$job" "$pdf" < /dev/null
+      hybrid_pdf.py "$job" "$pdf" < /dev/null
   fi 2>&1 | grep -E 'wrote|Error|Traceback' || true
+  "${PIKEPDF_PY:-python3}" "$HERE/../../chapter7/figures/pdf_simplify.py" "$pdf" "$pdf" "$mm"
 done

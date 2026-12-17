@@ -22,7 +22,7 @@
 #
 
 """Write the layers and the QGIS jobs of the figure fig:encounter_sea (ais_encounter_sea_a and
-ais_encounter_sea_b), which storms_qgis_map.py renders: the longest acoustic encounter at sea of
+ais_encounter_sea_b), which hybrid_pdf.py renders: the longest acoustic encounter at sea of
 the case study, the tanker TRIUMF (MMSI 273277840, in red) and the cargo vessel PUMA (MMSI
 319114200, in blue) on January 20, 2026.
 

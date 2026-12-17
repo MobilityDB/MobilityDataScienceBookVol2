@@ -21,14 +21,14 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-"""The vector basemap of the maps of chapter 3 that hybrid_pdf.py draws: the OpenStreetMap
+"""The vector basemap of the maps of the book that hybrid_pdf.py draws: the OpenStreetMap
 Shortbread tiles of the extent of a map, merged into one GeoPackage by extract_base.py of the
 figures of chapter 10, as its render_pdfs.sh draws the basemap of a map of a large extent, and the
-job layers that draw it in the colors of #shortbread_layer of storms_qgis_map.py: the ocean and
-the water polygons in the water color, the rivers, the piers and dams in the land color, the
-streets and the national borders on land. The tiles are of the coarsest zoom whose pixel is no
-larger than a pixel of the map as the book prints it at 300 dpi, between zoom 5, the first zoom of
-the water polygons, and zoom 14, the last zoom of the tiles.
+job layers that draw it in the colors the caller gives: the ocean, the water polygons and the
+rivers in the water color, the piers and dams in the land color, the buildings, the streets and
+the national borders on land. The tiles are of the coarsest zoom whose pixel is no larger than a
+pixel of the map as the book prints it at 300 dpi, between zoom 5, the first zoom of the water
+polygons, and zoom 14, the last zoom of the tiles.
 """
 import math
 import os
@@ -41,12 +41,13 @@ CH10 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "cha
 
 
 def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, rivers=False,
-            streets=None, streets_width=0.12, border=None, border_width=0.2):
+            buildings=None, streets=None, streets_width=0.12, border=None, border_width=0.2):
     """The job layers of the basemap of a map of the extent [xmin, xmax, ymin, ymax] in crs printed
     print_mm millimeters wide, merged into the GeoPackage <out>/<name>.gpkg: the ocean and the
     water polygons of more than water_min_area square meters (all of them when None) in the color
     water, the rivers in that color when rivers is true, the piers and dams in the color land, the
-    streets in the color streets and the national borders on land in the color border when given."""
+    buildings in the color buildings, the streets in the color streets and the national borders on
+    land in the color border when given."""
     src, dst = osr.SpatialReference(), osr.SpatialReference()
     src.SetFromUserInput(crs)
     dst.ImportFromEPSG(3857)
@@ -59,7 +60,7 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
     path = os.path.join(out, f"{name}.gpkg")
     args = [f"water_polygons={'*' if water_min_area is None else f'way_area > {water_min_area}'}",
             f"water_lines={'*' if rivers else ''}", "pier_polygons=*", "dam_polygons=*",
-            "pier_lines=", "buildings=", f"streets={'*' if streets else ''}",
+            "pier_lines=", f"buildings={'*' if buildings else ''}", f"streets={'*' if streets else ''}",
             "boundaries=admin_level = 2 AND (maritime IS NULL OR maritime = 0)" if border
             else "boundaries="]
     subprocess.run([sys.executable, os.path.join(CH10, "extract_base.py"), str(zoom), str(x0),
@@ -69,6 +70,7 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
               ("water_lines", "line", {"line_color": water, "line_width": "0.2"}),
               ("pier_polygons", "fill", {"color": land, "outline_style": "no"}),
               ("dam_polygons", "fill", {"color": land, "outline_style": "no"}),
+              ("buildings", "fill", {"color": buildings or land, "outline_style": "no"}),
               ("streets", "line", {"line_color": streets or land, "line_width": str(streets_width)}),
               ("boundaries", "line", {"line_color": border or land, "line_width": str(border_width)})]
     # extract_base.py writes no layer of which the extent holds no feature

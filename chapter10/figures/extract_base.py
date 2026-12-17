@@ -73,10 +73,14 @@ for tx in range(int((x0 - m + O) // t), int((x1 + m + O) // t) + 1):
                 fields = {defn.GetFieldDefn(i).GetName() for i in range(defn.GetFieldCount())}
                 lyr.SetAttributeFilter(re.sub(r'\b[A-Za-z_]\w*\b', lambda m: m.group()
                     if m.group() in fields or m.group().upper() in SQL_WORDS else 'NULL', FILTERS[k]))
-            for f in lyr:
-                g = f.GetGeometryRef()
-                if g is not None:
-                    geoms[k].append(make_valid(wkb.loads(bytes(g.ExportToWkb()))))
+            # A tile can hold an invalid polygon (all the buildings of a tile as one multipolygon
+            # whose parts overlap): GDAL reads it whole but reports the GEOS error it meets, which
+            # must not abort the read, since make_valid repairs the geometry
+            with ogr.ExceptionMgr(useExceptions=False), gdal.quiet_errors():
+                for f in lyr:
+                    g = f.GetGeometryRef()
+                    if g is not None:
+                        geoms[k].append(make_valid(wkb.loads(bytes(g.ExportToWkb()))))
 srs = osr.SpatialReference(); srs.ImportFromEPSG(3857)
 if os.path.exists(out):
     os.remove(out)

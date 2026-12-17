@@ -147,12 +147,15 @@ Each SQL script writes GeoJSON layers in longitude and latitude. The job
 of each layer, and `hybrid_pdf.py` draws it with QGIS and the renderer of chapter
 5 (`chapter5/figures/render_map.py`). `noise_region_job.py` and
 `encounter_sea_job.py` write their layers in EPSG:25832 together with their job,
-which `storms_qgis_map.py` draws. The maps of vessels follow one color code: one
+which `hybrid_pdf.py` draws. The maps of vessels follow one color code: one
 vessel in blue, two vessels in blue and red, the protected areas in green. `storms_jobs.py` writes the
 same job `storms_<map>.json` for each storm map, in longitude and latitude, and
-`storms_qgis_map.py` draws it; `pdf_simplify.py` of `chapter7/figures` simplifies the
-wind radii of `storms_tgeo.pdf` below half a pixel of the map as the book prints it,
-with the Python named by `PIKEPDF_PY` (with `pikepdf` and `shapely`). The script also
+`hybrid_pdf.py` draws it. The basemap of these seven maps is the OpenStreetMap
+Shortbread vector tiles of the extent of each, merged into one GeoPackage by
+`vector_base.py` with `extract_base.py` of `chapter10/figures`, and
+`pdf_simplify.py` of `chapter7/figures` simplifies each map below half a pixel of
+the width at which the book prints it, with the Python named by `PIKEPDF_PY` (with
+`pikepdf` and `shapely`). The script also
 writes with `fig_dist_tcbuffer.py` the TikZ of the two panels of the turning points
 of the temporal distance of a temporal circular buffer, to a point and to another
 temporal circular buffer, at the instants MobilityDB answers

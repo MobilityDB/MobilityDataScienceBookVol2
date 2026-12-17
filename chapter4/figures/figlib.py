@@ -110,9 +110,14 @@ def bbox(*fcs, pad=0.15, aspect=None):
             y0, y1 = y0 - extra, y1 + extra
     return [x0, y0, x1, y1]
 
-def figure(out, extent, layers, width=1800):
-    """Add a map figure to the spec; the first layer is drawn on top"""
-    SPECS.append({'out': out, 'extent': extent, 'width': width, 'layers': layers})
+# The width of the text of the book, svmono's \textwidth, in millimeters
+TEXTWIDTH_MM = 332.89723 / 72.27 * 25.4
+
+def figure(out, extent, layers, width=1800, printed=1.0):
+    """Add a map figure to the spec; the first layer is drawn on top. printed is the width at which
+    the book prints the figure, as a fraction of \textwidth"""
+    SPECS.append({'out': out, 'extent': extent, 'width': width,
+                  'print_width_mm': printed * TEXTWIDTH_MM, 'layers': layers})
 
 def write_spec(name):
     """Write the spec of the map figures into $OUT, for render.sh"""

@@ -22,7 +22,7 @@
 #
 
 """Write the layers and the QGIS job of the figure ais_noise_region (fig:temporalregions), which
-storms_qgis_map.py renders: the noise region of the fishing vessel SLESVIG (MMSI 220323000)
+hybrid_pdf.py renders: the noise region of the fishing vessel SLESVIG (MMSI 220323000)
 leaving the harbor of Osterby on January 20, 2026, between 4:30 and 5:30, as the whole temporal
 circular buffer of that hour (its traversed area, with a continuous outline) and, over it, its
 circular buffers at 4:30, 4:45, 5:00, 5:15 and 5:30 in blue with a dashed outline, each with a dot
