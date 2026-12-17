@@ -176,7 +176,7 @@ FROM (
         total_trips,
         ROW_NUMBER() OVER (
             PARTITION BY window_start, window_end
-            ORDER BY total_trips DESC
+            ORDER BY total_trips DESC, start_station_id
         ) AS rank_num
     FROM station_counts_named
 )

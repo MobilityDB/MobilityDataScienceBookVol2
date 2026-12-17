@@ -32,6 +32,7 @@ polygons, and zoom 14, the last zoom of the tiles.
 """
 import math
 import os
+import pathlib
 import subprocess
 import sys
 
@@ -45,7 +46,7 @@ CH10 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "cha
 def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, rivers=False,
             buildings=None, streets=None, streets_width=0.12, streets_filter="*", border=None,
             border_width=0.2,
-            border_style="solid", border_filter=NATIONAL_ON_LAND):
+            border_style="solid", border_filter=NATIONAL_ON_LAND, zoom=None):
     """The job layers of the basemap of a map of the extent [xmin, xmax, ymin, ymax] in crs printed
     print_mm millimeters wide, merged into the GeoPackage <out>/<name>.gpkg: the ocean and the
     water polygons of more than water_min_area square meters (all of them when None) in the color
@@ -53,7 +54,9 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
     buildings in the color buildings, the streets streets_filter admits (an OGR attribute filter,
     "*" for every street) in the color streets and the borders in the
     color border when given: those border_filter admits (an OGR attribute filter, or "*" for every
-    boundary), by default the national borders on land. A GeoPackage of <out> merged from the same
+    boundary), by default the national borders on land. The tiles are of zoom when given (the
+    zoom at which a dashboard's MapLibre canvas, which the map replaces, draws its tiles), else of
+    the coarsest zoom whose pixel is no larger than a printed pixel. A GeoPackage of <out> merged from the same
     tiles with the same arguments, which <gpkg>.extract records, is drawn instead of a new one:
     the maps of one extent share their basemap."""
     src, dst = osr.SpatialReference(), osr.SpatialReference()
@@ -64,7 +67,8 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
     x0, y0, x1, y1 = osr.CoordinateTransformation(src, dst).TransformBounds(
         extent[0], extent[2], extent[1], extent[3], 21)
     pixel = (x1 - x0) / (print_mm / 25.4 * 300)
-    zoom = min(14, max(5, math.ceil(math.log2(2 * 20037508.342789244 / 256 / pixel))))
+    if zoom is None:
+        zoom = min(14, max(5, math.ceil(math.log2(2 * 20037508.342789244 / 256 / pixel))))
     path = os.path.join(out, f"{name}.gpkg")
     args = [f"water_polygons={'*' if water_min_area is None else f'way_area > {water_min_area}'}",
             f"water_lines={'*' if rivers else ''}", "pier_polygons=*", "dam_polygons=*",
@@ -73,7 +77,7 @@ def basemap(out, name, crs, extent, print_mm, water, land, water_min_area=None, 
     key = " ".join([str(zoom), str(x0), str(y0), str(x1), str(y1)] + args)
     same = [f[:-len(".extract")] for f in sorted(os.listdir(out)) if f.endswith(".gpkg.extract")
             and os.path.exists(os.path.join(out, f[:-len(".extract")]))
-            and open(os.path.join(out, f)).read() == key]
+            and pathlib.Path(out, f).read_text() == key]
     if same:
         path = os.path.join(out, same[0])
     else:

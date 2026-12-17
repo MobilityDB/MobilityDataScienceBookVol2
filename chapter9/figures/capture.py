@@ -30,9 +30,13 @@ of the page print as vectors; a map, drawn on a WebGL canvas by MapLibre GL (the
 vector-tile basemap) and deck.gl (the pydeck layers of the Streamlit dashboards), prints as one
 image, and the device scale factor makes that canvas 300 dpi of the printed size. A Leaflet page
 draws its data with the SVG renderer, which prints as vectors. A PNG preview is written beside it.
+When the page draws its basemap with MapLibre GL in a Leaflet map (the global map of the page),
+<out>_canvas.json records the extent of that canvas in longitude and latitude, its pixels and its
+printed width, from which canvas_vector.py draws the basemap as vectors in place of the image.
 
     python capture.py <url> <out.pdf> <width> <height> <js-condition> [settle_s] [timeout_s] [width_mm]
 """
+import json
 import sys
 import time
 
@@ -58,7 +62,16 @@ HTMLCanvasElement.prototype.getContext = function (type, attrs) {
   return getContext.call(this, type, attrs);
 };
 """
-scale = width_mm / 25.4 * 96 / width              # CSS pixels of the viewport onto the printed width
+# The MapLibre map that maplibre-gl-leaflet draws in the Leaflet map of the page, the global map
+GL_MAP = "typeof map !== 'undefined' && map.eachLayer !== undefined"
+CANVAS = """() => {
+  let gl = null;
+  map.eachLayer(l => { if (l.getMaplibreMap) gl = l.getMaplibreMap(); });
+  const b = gl.getBounds(), c = gl.getCanvas();
+  return { bounds: [b.getWest(), b.getEast(), b.getSouth(), b.getNorth()], zoom: gl.getZoom(),
+           pixels: [c.width, c.height], css_width: c.clientWidth };
+}"""
+scale = width_mm / 25.4 * 96 / width             # CSS pixels of the viewport onto the printed width
 dsf = max(1.0, 300 / 96 * scale)                  # canvas pixels per CSS pixel for 300 dpi on paper
 
 with sync_playwright() as p:
@@ -79,11 +92,19 @@ with sync_playwright() as p:
     pg.add_style_tag(content=HIDE)
     pg.wait_for_timeout(settle * 1000)
     pg.screenshot(path=out[:-4] + ".png", full_page=False)
+    if pg.query_selector("canvas.maplibregl-canvas") is not None and pg.evaluate(GL_MAP):
+        # The extent of the MapLibre canvas of the Leaflet map, which canvas_vector.py replaces
+        # by the vector basemap of the book
+        c = pg.evaluate(CANVAS)
+        c["print_width_mm"] = c.pop("css_width") * scale / 96 * 25.4
+        with open(out[:-4] + "_canvas.json", "w") as f:
+            json.dump(c, f, indent=1)
     pg.emulate_media(media="screen")
     pg.pdf(path=out, width=f"{width_mm:.3f}mm", height=f"{width_mm * height / width:.3f}mm",
            scale=scale, print_background=True, margin={"top": "0", "right": "0", "bottom": "0", "left": "0"},
            page_ranges="1")
-    print("printed", out, "after %.0f s, scale %.4f, device scale %.3f" % (time.time() - t, scale, dsf))
+    print(f"printed {out} after {time.time() - t:.0f} s, scale {scale:.4f}, "
+          f"device scale {dsf:.3f}")
     for m in msgs[-10:]:
         print(m)
     b.close()

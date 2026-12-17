@@ -40,7 +40,7 @@ from pyproj import Transformer
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                 "chapter3", "figures"))
-from vector_base import basemap  # noqa: E402
+from vector_base import basemap
 
 TO3857 = Transformer.from_crs(4326, 3857, always_xy=True)
 DPI = 300
@@ -88,17 +88,21 @@ def points(path, lons, lats, colors=None):
         props = {"color": colors[i]} if colors is not None else {}
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "Point", "coordinates": [float(lon), float(lat)]}})
-    json.dump({"type": "FeatureCollection", "features": feats}, open(path, "w"))
+    with open(path, "w") as f:
+        json.dump({"type": "FeatureCollection", "features": feats}, f)
 
 
 def geometry(path, geom):
     """A GeoJSON file of one geometry (a GeoJSON geometry dictionary)."""
-    json.dump({"type": "FeatureCollection", "features": [
-        {"type": "Feature", "properties": {}, "geometry": geom}]}, open(path, "w"))
+    with open(path, "w") as f:
+        json.dump({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {}, "geometry": geom}]}, f)
 
 
-def job(out, name, extent, width_in, layers, streets="#ffffff", buildings=None, border=None):
-    """Write <out>/<name>.json, the job of the map <name>.pdf printed width_in inches wide."""
+def job(out, name, extent, width_in, layers, streets="#ffffff", buildings=None, border=None,
+        zoom=None):
+    """Write <out>/<name>.json, the job of the map <name>.pdf printed width_in inches wide, its
+    basemap of the tiles of zoom when given (vector_base.basemap)."""
     x0, x1, y0, y1 = extent
     # The rivers always, the roads, and every boundary on land dashed, as the maps of this
     # chapter draw them; a lake smaller than a printed pixel, in the square meters of EPSG:3857 in which
@@ -107,9 +111,10 @@ def job(out, name, extent, width_in, layers, streets="#ffffff", buildings=None, 
     base = basemap(out, f"base_{name}", "EPSG:3857", list(extent), width_in * 25.4, WATER, LAND,
                    water_min_area=pixel * pixel, rivers=True, buildings=buildings,
                    streets=streets, streets_filter=ROADS, border=border, border_width=0.15,
-                   border_style="dash", border_filter=ON_LAND)
+                   border_style="dash", border_filter=ON_LAND, zoom=zoom)
     spec = {"output": f"{name}.pdf", "crs": "EPSG:3857", "extent": [x0, y0, x1, y1],
             "size": list(size(extent, width_in)), "dpi": DPI, "land": LAND,
             "print_width_mm": width_in * 25.4, "layers": base + layers}
-    json.dump(spec, open(os.path.join(out, f"{name}.json"), "w"), indent=1)
+    with open(os.path.join(out, f"{name}.json"), "w") as f:
+        json.dump(spec, f, indent=1)
     return spec

@@ -37,6 +37,10 @@
 # working directory). PYTHON is the Python with PyFlink, kafka-python, flask and Playwright
 # (default: python3). The Kafka broker runs in the Docker container $KAFKA (default:
 # citibike-kafka) on port 9092. SLIDEJOIN_CUTOFF overrides the cutoff of the join example.
+# The basemap of each dashboard, which MapLibre GL draws on a canvas and Chromium prints as an image,
+# is then drawn as vectors by canvas_vector.py in its place: its QGIS job goes to $BASEMAPS (default:
+# basemap below $OUT), which render.sh of chapter8/figures renders (a Windows drive when QGIS is
+# that of Windows), and PIKEPDF_PY is the Python with pikepdf (default: python3).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 EX=$(cd "$HERE/../Flink_Examples" && pwd)
@@ -45,6 +49,7 @@ FLINK=$(cd "${DATA:-$PWD/data}/citibike/flink" && pwd)
 OUT=$(mkdir -p "${OUT:-$PWD/out}" && cd "${OUT:-$PWD/out}" && pwd)
 KAFKA=${KAFKA:-citibike-kafka}
 SHOTS=$OUT
+BASEMAPS=$(mkdir -p "${BASEMAPS:-$OUT/basemap}" && cd "${BASEMAPS:-$OUT/basemap}" && pwd)
 # The JVM of each PyFlink job stays within 2 GB.
 export JAVA_TOOL_OPTIONS=-Xmx2g
 mkdir -p $SHOTS $OUT/run
@@ -66,6 +71,13 @@ kafka_up() { # topics...
 }
 
 kafka_down() { docker rm -f $KAFKA > /dev/null 2>&1; }
+
+vector_basemap() { # name: the vector basemap in place of the MapLibre canvas of $SHOTS/name.pdf
+  python3 $HERE/canvas_vector.py job $SHOTS/$1.pdf $BASEMAPS
+  bash $HERE/../../chapter8/figures/render.sh $BASEMAPS $1_basemap.json
+  "${PIKEPDF_PY:-python3}" $HERE/canvas_vector.py place $SHOTS/$1.pdf $BASEMAPS/$1_basemap.pdf \
+    $SHOTS/$1.pdf
+}
 
 run() { # name cutoff job server page_url condition width height producers...
   local name=$1 cutoff=$2 job=$3 server=$4 url=$5 cond=$6 width=$7 height=$8; shift 8
@@ -96,6 +108,7 @@ run() { # name cutoff job server page_url condition width height producers...
   kill "${pids[@]}" 2> /dev/null; sleep 3; kill -9 "${pids[@]}" 2> /dev/null
   pkill -f "$EX/$job" 2> /dev/null
   cd $OUT
+  vector_basemap $name
 }
 
 BASE="document.querySelector('canvas.maplibregl-canvas') !== null"
