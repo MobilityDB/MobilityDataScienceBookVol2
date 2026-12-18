@@ -65,13 +65,15 @@ print("sequenceNorm.length()", sequenceNorm.length())
 print("sequenceNorm.num_instants()", sequenceNorm.num_instants())
 print("reduction %", 100 * (1 - sequenceNorm.num_instants() / sequence.num_instants()))
 
-pymeos_simplified = sequence.douglas_peucker_simplify(dist=0.005, syncdist=True)
-exportedPymeosMp = mpd.Trajectory(pymeos_simplified.to_tgeompoint().to_dataframe(), 1)
+# The trip in planar coordinates in meters, ETRS89 / UTM zone 32N
+planar = sequence.to_tgeompoint().transform(25832)
+pymeos_simplified = planar.douglas_peucker_simplify(dist=500, syncdist=True)
+exportedPymeosMp = mpd.Trajectory(pymeos_simplified.transform(4326).to_dataframe(), 1)
 print("pymeos_simplified", exportedPymeosMp)
 exportedPymeosMp.to_point_gdf().to_file(f"{DATA}/pymeosais1_a.gpkg")
 
-traj = mpd.Trajectory(sequence.to_tgeompoint().to_dataframe(), 1)
-mpd_generalized = mpd.TopDownTimeRatioGeneralizer(traj).generalize(tolerance=0.005)
+traj = mpd.Trajectory(planar.to_dataframe(), 1)
+mpd_generalized = mpd.TopDownTimeRatioGeneralizer(traj).generalize(tolerance=500).to_crs(4326)
 print("mpd_generalized", mpd_generalized)
 print("mpd_generalized columns", list(mpd_generalized.df.columns))
 mpd_generalized.to_point_gdf().to_file(f"{DATA}/pymeosais1_b.gpkg")
@@ -83,10 +85,11 @@ def create_point(row) -> TGeogPointInst:
 
 original_traj.df['MEOS Point'] = original_traj.df.apply(create_point, axis=1)
 sequence = TGeogPointSeq.make(list(original_traj.df['MEOS Point']), True, True, "linear", False)
-dp_simplified_pymeos = sequence.douglas_peucker_simplify(dist=0.001, syncdist=True)
-dp_simplified_mp = mpd.Trajectory(dp_simplified_pymeos.to_tgeompoint().to_dataframe(),
-                                  traj_id=219026257)
-mp_generalized = mpd.DouglasPeuckerGeneralizer(original_traj).generalize(tolerance=0.001)
+dp_simplified_pymeos = sequence.to_tgeompoint().transform(25832).douglas_peucker_simplify(
+    dist=100, syncdist=True)
+dp_simplified_mp = mpd.Trajectory(dp_simplified_pymeos.to_dataframe(), traj_id=219026257)
+mp_generalized = mpd.DouglasPeuckerGeneralizer(original_traj.to_crs(25832)).generalize(
+    tolerance=100)
 print("dp_simplified_mp", dp_simplified_mp.size(), dp_simplified_mp.get_length())
 print("mp_generalized", mp_generalized.size(), mp_generalized.get_length())
 print("ratio", mp_generalized.size() / dp_simplified_mp.size())

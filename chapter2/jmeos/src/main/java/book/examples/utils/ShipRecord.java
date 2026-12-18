@@ -10,6 +10,7 @@ import types.Geography;
 import types.TFloatInst;
 import types.TGeogPoint;
 import types.TGeogPointInst;
+import types.TGeomPoint;
 import types.TFloat;
 import types.TSequence;
 import types.Temporal;
@@ -18,12 +19,14 @@ import types.Temporal;
 public class ShipRecord {
 
 	/* Epsilon distance used for simplification (meters) */
-	static final double DELTA_DISTANCE = 0.001;
+	static final double DELTA_DISTANCE = 20;
+	/* Planar coordinate system of the simplification, ETRS89 / UTM zone 32N */
+	static final int PLANAR_SRID = 25832;
 
 	private long MMSI;            /* Identifier of the trip */
 	private TGeogPoint trip;      /* Trip constructed from the input instants */
 	private TFloat SOG;           /* SOG constructed from the input instants */
-	private TGeogPoint simplifiedTrip;
+	private TGeomPoint simplifiedTrip;
 
 	public static ShipRecord builder(Long ID, ArrayList<AISRecord> aisRecs) {
 		System.out.println("Number of records after the filter was applied: " + aisRecs.size());
@@ -42,8 +45,11 @@ public class ShipRecord {
 			interpType.LINEAR.getValue(), true);
 		auxi.SOG = (TFloat) TSequence.make(sogInstants, true, true,
 			interpType.LINEAR.getValue(), true);
-		// Douglas-Peucker simplification synchronized in time (synchronize = true)
-		auxi.simplifiedTrip = (TGeogPoint) auxi.trip.douglasPeuckerSimplify(DELTA_DISTANCE, true);
+		// Douglas-Peucker simplification synchronized in time (synchronize = true),
+		// on the trip transformed to planar coordinates in meters
+		TGeomPoint planar = (TGeomPoint) ((TGeomPoint) auxi.trip.toTgeompoint())
+			.transform(PLANAR_SRID);
+		auxi.simplifiedTrip = (TGeomPoint) planar.douglasPeuckerSimplify(DELTA_DISTANCE, true);
 		return auxi;
 	}
 
@@ -55,7 +61,7 @@ public class ShipRecord {
 		return trip.asEWKT(15);
 	}
 
-	public TGeogPoint getSimplifiedTrip() {
+	public TGeomPoint getSimplifiedTrip() {
 		return simplifiedTrip;
 	}
 
