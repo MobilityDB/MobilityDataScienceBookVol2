@@ -126,4 +126,15 @@ and the extent of all of them, `JMEOS08` computes the speed-time tiles and `JMEO
 tiles (classes `TripsInSpeedTimeTile` and `TripsInTile`); each takes the path of
 `berlinmod_trips.csv` as argument. `JMEOS08a`, `JMEOS08b` and `JMEOS10` answer the three items
 of the JMEOS exercise with `SpeedTimeTiling`, and read `/data/berlinmod_trips.csv` unless a path
-is given.
+is given. `berlinmod_trips.csv` holds the 700 trips of `trips.csv` (step 2 of the figures above),
+with their SRID 3857, written from the same BerlinMOD-Brussels database by the statement of the
+section, which writes the file on the disk of the database server:
+
+    COPY (SELECT TripId, VehicleId, StartDate, SeqNo, asHexEWKB(Trip) AS Trip
+      FROM Trips ORDER BY TripId LIMIT 700)
+    TO '/data/berlinmod_trips.csv' DELIMITER ',' CSV HEADER;
+
+or, with `TO STDOUT (FORMAT CSV, HEADER)` in place of its last line, saved by the client
+(`psql -d <database> -f berlinmod_trips.sql > berlinmod_trips.csv`). The
+`berlinmod_trips.csv` of `TheBook/src/main/resources` of `project-jmeos.zip` holds 154 other trips
+and is not the input of the programs; the two Brussels files of that folder are.
