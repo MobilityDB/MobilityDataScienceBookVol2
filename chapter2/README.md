@@ -109,8 +109,7 @@ the exercise on aggregation and tiling and needs no data either.
 
 ### JMEOS Programs
 
-`DOCKER.md` states how to build the Docker image of the JMEOS examples (`Dockerfile`) and run them
-in it. The folder `jmeos/src` holds the JMEOS programs of the advanced section and of the JMEOS exercise
+The folder `jmeos/src` holds the JMEOS programs of the advanced section and of the JMEOS exercise
 in the layout of `TheBook/src` of `project-jmeos.zip`; copied over it, its files take the place of
 those of the archive. The programs use the JMEOS of
 [MobilityDB/JMEOS](https://github.com/MobilityDB/JMEOS) `main`, generated from the MEOS of
