@@ -124,6 +124,9 @@ def _style(ax, map_, lw, ms, frame=True, margin=0.03, emphasis=None, tz=None):
     elif isinstance(ax.xaxis.get_major_formatter(), mdates.DateFormatter) or \
             isinstance(ax.xaxis.get_major_locator(), mdates.DateLocator):
         loc = mdates.AutoDateLocator(minticks=3, maxticks=5, tz=tz)
+        # A tick every hour on a minute axis: an axis of two to three hours has too few hours for
+        # the hourly ticks and too many half hours for five ticks
+        loc.intervald[mdates.MINUTELY] = [1, 5, 10, 15, 30, 60]
         ax.xaxis.set_major_locator(loc)
         # A day is labelled by its number, the first of a month too, and the axis carries no
         # offset line naming the month or the day ('2020-Jun'), which the caption and the text give
