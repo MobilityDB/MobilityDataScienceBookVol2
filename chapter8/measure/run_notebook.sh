@@ -34,6 +34,12 @@
 # the execution, nb<run>.log, ending with the elapsed seconds, and the memory samples,
 # mem<run>.log, are written into $OUT (default: out below the working directory).
 # notebook_times.py reads the time of each cell from the executed notebook.
+#
+# CELL_TIMEOUT (default 1800) bounds, in seconds, the wait for each cell: a cell of the chapter
+# takes a few minutes, and a reply of the kernel that never reaches nbconvert then stops the run
+# with an error instead of leaving it waiting for ever. SPARK_MASTER and SPARK_DRIVER_MEMORY, when
+# set, are passed to the notebook, whose session reads them (for instance SPARK_MASTER=local[6]
+# runs the notebook on the driver alone).
 NB=${1:?notebook}
 R=${2:?run}
 OUT=${OUT:-$PWD/out}
@@ -43,9 +49,13 @@ rm -f "$OUT/stop$R"
     echo "$(date +%T) $(free -m | awk '/Mem:/{print $7}') $(docker stats --no-stream --format '{{.Name}}={{.MemUsage}}' | tr -s ' ' | sed 's/ \/ [^ ]*//' | tr '\n' ' ')"
     sleep 30
   done ) > "$OUT/mem$R.log" 2>&1 &
+ENV=()
+for v in SPARK_MASTER SPARK_DRIVER_MEMORY; do
+  [ -n "${!v:-}" ] && ENV+=(-e "$v=${!v}")
+done
 start=$(date +%s)
-docker exec -w "$(dirname "$NB")" sedona_20 jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=-1 --output-dir "$(dirname "$NB")" --output "out$R.ipynb" "$NB" \
+docker exec "${ENV[@]}" -w "$(dirname "$NB")" sedona_20 jupyter nbconvert --to notebook --execute \
+  --ExecutePreprocessor.timeout="${CELL_TIMEOUT:-1800}" --output-dir "$(dirname "$NB")" --output "out$R.ipynb" "$NB" \
   > "$OUT/nb$R.log" 2>&1
 rc=$?
 echo "rc $rc elapsed $(( $(date +%s) - start )) s" >> "$OUT/nb$R.log"
