@@ -24,10 +24,12 @@
 
 # SPDX-License-Identifier: PostgreSQL
 """Execute a notebook in place with the kernel of this Python, timing each cell, and print the
-first lines of the output of every code cell.
+first lines of the output of every code cell. Each cell may run at most CELL_TIMEOUT seconds
+(default 1800), so a kernel reply that never arrives stops the run with an error.
 
 Usage: python run_notebook.py <in.ipynb> <out.ipynb>
 """
+import os
 import sys
 import time
 
@@ -36,7 +38,7 @@ from nbclient import NotebookClient
 
 nb = nbformat.read(sys.argv[1], as_version=4)
 t0 = time.time()
-client = NotebookClient(nb, timeout=None, kernel_name='python3', allow_errors=False)
+client = NotebookClient(nb, timeout=int(os.environ.get('CELL_TIMEOUT', '1800')), kernel_name='python3', allow_errors=False)
 client.execute()
 nbformat.write(nb, sys.argv[2])
 print(f'executed in {time.time() - t0:.0f} s')
