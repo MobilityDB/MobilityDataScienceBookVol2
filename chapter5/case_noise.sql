@@ -233,7 +233,7 @@ FROM NoiseModels x, NaturalAreas n
 WHERE x.MMSI = :m AND eIntersects(n.Geom, x.DepthAware)
 ORDER BY 5 DESC;
 
-\echo == the fishing vessel: time under way, and time its trajectory spends in the reef area 22 (03:33:01 | 00:17:12.959115)
+\echo == the fishing vessel: time under way, and time its trajectory spends in the reef area 22 (03:33:01 | 00:17:12.959114)
 SELECT duration(getTime(x.Trip)) AS Underway,
   duration(whenTrue(tIntersects(x.Trip, n.Geom))) AS InReef
 FROM NoiseModels x, NaturalAreas n
