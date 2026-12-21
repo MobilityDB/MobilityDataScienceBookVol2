@@ -150,6 +150,24 @@ si no las toma revisar spark-defaults.conf
 
 
 
+### A single machine
+
+`docker-compose-local.yml` runs the chapter on one machine, in the single container
+`sedona_local`: JupyterLab and Spark in local mode, with six workers sharing a driver of 6 GB (the
+flights tables of notebook 8.4 need that memory; with more workers, raise `SPARK_DRIVER_MEMORY`
+with them), the warehouse in a Docker volume instead of HDFS, and the data read from the same directories as
+on the cluster below. It uses the image that `Dockerfile.mobilityspark` builds, and the notebooks
+run unchanged: `SPARK_MASTER` gives their session its master, and `PYSPARK_SUBMIT_ARGS` replaces
+the file system and the warehouse of HDFS by local ones. From this directory:
+
+    docker build -f Dockerfile.mobilityspark -t mi-sedona-mobilityspark .
+    docker compose -f docker-compose-local.yml up -d
+
+JupyterLab is then at http://localhost:8889 and the Spark UI of the running application at
+http://localhost:4041; upload the notebooks there, or copy them with
+`docker cp <notebook> sedona_local:/opt/notebooks/`. Both setups can run side by side, and a
+notebook written on one runs on the other.
+
 ### The cluster of the chapter
 
 The notebooks, the dashboards and the measurements of the chapter run on the YARN cluster of

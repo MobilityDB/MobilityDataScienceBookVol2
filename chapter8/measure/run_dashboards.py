@@ -58,7 +58,8 @@ for t in ("flightsinput", "flightspositions", "flightsday", "flights", "flightse
           "flightseu3d", "airborne3d", "closepair"):
     path = jvm.org.apache.hadoop.fs.Path(f"/spark-warehouse/{t}")
     fs = path.getFileSystem(conf)
-    if fs.exists(jvm.org.apache.hadoop.fs.Path(f"/spark-warehouse/{t}/_delta_log")):
+    # a Delta table with at least one commit; a build interrupted before it leaves a folder only
+    if jvm.io.delta.tables.DeltaTable.isDeltaTable(spark._jsparkSession, f"/spark-warehouse/{t}"):
         spark.sql(f"CREATE TABLE IF NOT EXISTS {t} USING DELTA LOCATION '/spark-warehouse/{t}'")
     else:  # a dashboard table not built yet: no folder left for its CREATE TABLE AS
         fs.delete(path, True)

@@ -1,0 +1,40 @@
+# Spark of chapter 8 on a single machine: one container, with JupyterLab and Spark in local mode
+# (six workers sharing a driver of 6 GB, which builds the flights tables of notebook 8.4; local[*] runs
+# as many workers as the machine has cores, each needing its share of the driver), the warehouse in a
+# volume instead of HDFS, and the
+# data of the chapter read from the same directories as on the cluster of
+# docker-compose-nozeppelin.yml. SPARK_MASTER gives the session of a notebook its master, and
+# PYSPARK_SUBMIT_ARGS the local master and file system of a session that names none, with no
+# event log, which the History Server of the cluster reads from HDFS.
+#   docker compose -f docker-compose-local.yml up -d
+services:
+  sedona-local:
+    image: mi-sedona-mobilityspark
+    container_name: sedona_local
+    hostname: sedona-local
+    user: root
+    stdin_open: true
+    tty: true
+    environment:
+      SPARK_MASTER: local[6]
+      SPARK_DRIVER_MEMORY: 6g
+      PYSPARK_SUBMIT_ARGS: >-
+        --master local[6]
+        --conf spark.hadoop.fs.defaultFS=file:///
+        --conf spark.sql.warehouse.dir=file:///spark-warehouse
+        --conf spark.eventLog.enabled=false
+        pyspark-shell
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token='' --NotebookApp.password=''
+    ports:
+      - "8889:8888"   # JupyterLab
+      - "4041:4040"   # Spark UI of the running application
+    volumes:
+      - local-notebooks:/opt/notebooks
+      - local-warehouse:/spark-warehouse
+      - ${DATA:-../data}/citibike/csv:/opt/data/2023-citibike-tripdata:ro
+      - ${DATA:-../data}/citibike/nynta2020_26b:/opt/data/nynta2020_26b:ro
+      - ${DATA:-../data}/flights:/opt/data/flights:ro
+
+volumes:
+  local-notebooks:
+  local-warehouse:

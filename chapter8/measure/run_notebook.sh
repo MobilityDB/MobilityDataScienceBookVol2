@@ -22,8 +22,9 @@
 # PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 #
 
-# Execute a notebook of the chapter on the YARN cluster of docker-compose-nozeppelin.yml, with
-# the driver in the container sedona_20, sampling every 30 seconds the memory available on the
+# Execute a notebook of the chapter in the container CONTAINER (default sedona_20, the driver of
+# the YARN cluster of docker-compose-nozeppelin.yml; sedona_local is the single machine of
+# docker-compose-local.yml), sampling every 30 seconds the memory available on the
 # machine and the memory of each container while it runs.
 #
 #   bash run_notebook.sh <notebook> <run>
@@ -39,7 +40,7 @@
 # takes a few minutes, and a reply of the kernel that never reaches nbconvert then stops the run
 # with an error instead of leaving it waiting for ever. SPARK_MASTER and SPARK_DRIVER_MEMORY, when
 # set, are passed to the notebook, whose session reads them (for instance SPARK_MASTER=local[6]
-# runs the notebook on the driver alone).
+# runs the notebook on the driver alone, still with the warehouse in HDFS).
 NB=${1:?notebook}
 R=${2:?run}
 OUT=${OUT:-$PWD/out}
@@ -54,7 +55,7 @@ for v in SPARK_MASTER SPARK_DRIVER_MEMORY; do
   [ -n "${!v:-}" ] && ENV+=(-e "$v=${!v}")
 done
 start=$(date +%s)
-docker exec "${ENV[@]}" -w "$(dirname "$NB")" sedona_20 jupyter nbconvert --to notebook --execute \
+docker exec "${ENV[@]}" -w "$(dirname "$NB")" "${CONTAINER:-sedona_20}" jupyter nbconvert --to notebook --execute \
   --ExecutePreprocessor.timeout="${CELL_TIMEOUT:-1800}" --output-dir "$(dirname "$NB")" --output "out$R.ipynb" "$NB" \
   > "$OUT/nb$R.log" 2>&1
 rc=$?
