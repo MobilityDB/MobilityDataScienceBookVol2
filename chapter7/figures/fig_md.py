@@ -108,8 +108,8 @@ if 'rodbyputt' in which:
 
 if 'belt' in which:
     trajs = pd.read_csv(D + 'belt.csv')
-    trajs['geom_obj'] = trajs['traj'].apply(wkt.loads)
-    belt = wkt.loads(trajs['belt'].iloc[0])
+    trajs['geom_obj'] = trajs['Traj'].apply(wkt.loads)
+    belt = wkt.loads(trajs['Belt'].iloc[0])
     minx, miny, maxx, maxy = belt.bounds
     m = folium.Map(location=[(miny + maxy) / 2, (minx + maxx) / 2], zoom_start=12, tiles=None)
     VectorTiles('liberty').add_to(m)
@@ -159,8 +159,8 @@ for fig, loc, zoom, size in [('close_a', [55.71, 8.0], 10, (848, 848)),
     if fig not in which:
         continue
     trajs = pd.read_csv(D + 'close300.csv')
-    trajs['traj1_geom'] = trajs['traj1'].apply(wkt.loads)
-    trajs['traj2_geom'] = trajs['traj2'].apply(wkt.loads)
+    trajs['traj1_geom'] = trajs['Traj1'].apply(wkt.loads)
+    trajs['traj2_geom'] = trajs['Traj2'].apply(wkt.loads)
     m = folium.Map(location=loc, zoom_start=zoom, tiles=None)
     VectorTiles('positron').add_to(m)
     for _, row in trajs.iterrows():
@@ -192,19 +192,19 @@ for fig, radius, cmap_name, label_color, zoom, size in [
     if fig not in which:
         continue
     df = pd.read_csv(D + fig + '.csv')
-    df['trip_geom'] = df['trip_wkt'].apply(wkt.loads)
-    center = wkt.loads(df['buffer_center'].iloc[0])
+    df['trip_geom'] = df['TripWkt'].apply(wkt.loads)
+    center = wkt.loads(df['BufferCenter'].iloc[0])
     m = folium.Map(location=[center.y, center.x], zoom_start=zoom, tiles=None)
     VectorTiles('positron').add_to(m)
     folium.Circle(location=[center.y, center.x], radius=radius, color='red', weight=1,
         fill=True, fill_color='red', fill_opacity=0.2).add_to(m)
-    unique_ids = df['mmsi'].unique()
+    unique_ids = df['MMSI'].unique()
     colors = matplotlib.colormaps[cmap_name].resampled(max(len(unique_ids), 2))
     color_map = {mmsi: mcolors.to_hex(colors(i)) for i, mmsi in enumerate(unique_ids)}
     for _, row in df.iterrows():
         folium.GeoJson(row['trip_geom'],
-            style_function=lambda x, color=color_map[row['mmsi']]: {'color': color, 'weight': 2},
-            tooltip=f"MMSI: {row['mmsi']}").add_to(m)
+            style_function=lambda x, color=color_map[row['MMSI']]: {'color': color, 'weight': 2},
+            tooltip=f"MMSI: {row['MMSI']}").add_to(m)
     folium.Marker(location=[center.y, center.x], icon=folium.DivIcon(
         html=f'<div style="font-size:14px; color:{label_color}"><b>Copenhagen Port</b></div>')
         ).add_to(m)

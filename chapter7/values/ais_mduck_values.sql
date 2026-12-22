@@ -32,35 +32,35 @@ LOAD postgres;
 CREATE TEMP TABLE V AS SELECT MMSI, Name, ShipType FROM postgres_scan('${PG_AIS}', 'public', 'vessels');
 .print == hours
 WITH Hours AS (
-  SELECT TIMESTAMPTZ '2026-01-20 13:00:00+00' AS hour_start
+  SELECT TIMESTAMPTZ '2026-01-20 13:00:00+00' AS HourStart
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 14:00:00+00'
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 15:00:00+00'
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 16:00:00+00'
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 17:00:00+00'
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 18:00:00+00'
   UNION ALL SELECT TIMESTAMPTZ '2026-01-20 19:00:00+00' )
-SELECT h.hour_start, COUNT(DISTINCT s.MMSI) AS num_ships
+SELECT h.HourStart, COUNT(DISTINCT s.MMSI) AS NumShips
 FROM Hours h, Ships s
-WHERE atTime(s.Trip, h.hour_start) IS NOT NULL
-GROUP BY h.hour_start
-ORDER BY h.hour_start;
+WHERE atTime(s.Trip, h.HourStart) IS NOT NULL
+GROUP BY h.HourStart
+ORDER BY h.HourStart;
 .print == rodby ferries
 WITH Ports(Rodby, Puttgarden) AS
   (SELECT ST_MakeEnvelope(651135, 6058230, 651422, 6058548),
     ST_MakeEnvelope(644339, 6042108, 644896, 6042487))
 SELECT s.MMSI, V.Name FROM Ports p, Ships s LEFT JOIN V USING (MMSI)
-WHERE eintersects(trip, p.Rodby) AND eintersects(trip, p.Puttgarden) ORDER BY ALL;
+WHERE eIntersects(Trip, p.Rodby) AND eIntersects(Trip, p.Puttgarden) ORDER BY ALL;
 .print == buffer500
-WITH Port AS (SELECT ST_Point(726765.3929300838, 6178705.65508127) AS port_geom),
-PortBuffer AS (SELECT ST_Buffer(port_geom, 500) AS buf FROM Port)
+WITH Port AS (SELECT ST_Point(726765.3929300838, 6178705.65508127) AS PortGeom),
+PortBuffer AS (SELECT ST_Buffer(PortGeom, 500) AS Buf FROM Port)
 SELECT s.MMSI, V.Name, V.ShipType FROM Ships s LEFT JOIN V USING (MMSI), PortBuffer pb
-WHERE eIntersects(s.Trip, pb.buf) ORDER BY ALL;
+WHERE eIntersects(s.Trip, pb.Buf) ORDER BY ALL;
 .print == stops1000
-WITH Port AS (SELECT ST_Point(726765.3929300838, 6178705.65508127) AS port_geom),
-PortBuffer AS (SELECT ST_Buffer(port_geom, 1000) AS buf FROM Port)
-SELECT s.MMSI, V.Name, V.ShipType FROM ships s LEFT JOIN V USING (MMSI), PortBuffer pb
-WHERE eIntersects(s.trip, pb.buf) AND
-  astext(stops(atGeometry(s.trip, pb.buf),10.0, interval '20 minutes')) IS NOT NULL ORDER BY ALL;
+WITH Port AS (SELECT ST_Point(726765.3929300838, 6178705.65508127) AS PortGeom),
+PortBuffer AS (SELECT ST_Buffer(PortGeom, 1000) AS Buf FROM Port)
+SELECT s.MMSI, V.Name, V.ShipType FROM Ships s LEFT JOIN V USING (MMSI), PortBuffer pb
+WHERE eIntersects(s.Trip, pb.Buf) AND
+  asText(stops(atGeometry(s.Trip, pb.Buf),10.0, interval '20 minutes')) IS NOT NULL ORDER BY ALL;
 .print == close300 and close600: ships of the sample in the period, pairs, answer, pairs in the Esbjerg detail
 -- The sample of TABLESAMPLE RESERVOIR ... REPEATABLE (1) depends on the order of the rows of Ships,
 -- which load/ships_duckdb.sql loads ORDER BY MMSI, as the chapter's listing does. The Esbjerg detail

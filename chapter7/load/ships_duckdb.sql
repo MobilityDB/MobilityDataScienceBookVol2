@@ -32,10 +32,10 @@ LOAD spatial;
 LOAD mobilityduck;
 LOAD postgres;
 
-CREATE OR REPLACE TABLE ships (MMSI integer, Trip tgeompoint, SOG tfloat,
+CREATE OR REPLACE TABLE Ships (MMSI integer, Trip tgeompoint, SOG tfloat,
   COG tfloat);
 
-INSERT INTO ships
+INSERT INTO Ships
 SELECT MMSI, Trip, SOG, COG
 FROM postgres_scan('${PG_AIS}', 'public', 'ships')
 ORDER BY MMSI;
@@ -43,9 +43,9 @@ ORDER BY MMSI;
 SET threads=1;
 SET memory_limit='7000MB';
 
-SELECT COUNT(*) FROM ships;
+SELECT COUNT(*) FROM Ships;
 
-ALTER TABLE ships ADD column trajectory geometry;
-UPDATE ships set trajectory = trajectory(trip);
-CREATE INDEX rtree_trip ON Ships USING RTREE(trajectory);
-SELECT COUNT(*), COUNT(trajectory), SUM(numInstants(Trip)) FROM ships;
+ALTER TABLE Ships ADD COLUMN Trajectory geometry;
+UPDATE Ships SET Trajectory = trajectory(Trip);
+CREATE INDEX rtree_trip ON Ships USING RTREE(Trajectory);
+SELECT COUNT(*), COUNT(Trajectory), SUM(numInstants(Trip)) FROM Ships;

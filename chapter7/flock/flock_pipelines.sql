@@ -67,7 +67,7 @@ PointsExpanded AS (
     llm_complete(
       {'model_name': 'flockmodel-gptoss'},
       {'prompt_name': 'PlacesDesc', 'context_columns':
-         [{'data': geom}]}) AS PlaceDesc
+         [{'data': Geom}]}) AS PlaceDesc
   FROM PointsShort )
 SELECT *
 FROM PointsExpanded;
@@ -89,7 +89,7 @@ DistrictsExp AS (
   SELECT *, llm_complete(
     {'model_name': 'flockmodel-llama'},
     {'prompt_name': 'DistrictAttraction',
-    'context_columns': [{'data': municipalityname}]}) AS DistrictAttr
+    'context_columns': [{'data': MunicipalityName}]}) AS DistrictAttr
   FROM Districts )
 SELECT *
 FROM DistrictsExp;
@@ -107,13 +107,13 @@ WITH PointsShort AS (
 PointsExp AS (
   SELECT *, llm_complete(
   {'model_name': 'flockmodel-llama'},
-  {'prompt_name': 'PlacesDesc', 'context_columns': [{'data': geom}]}) AS Place
+  {'prompt_name': 'PlacesDesc', 'context_columns': [{'data': Geom}]}) AS Place
   FROM PointsShort )
 SELECT *
 FROM PointsExp;
 COPY (SELECT PointId, Place FROM PointsExpanded ORDER BY PointId) TO 'results/pipeline3_places.csv';
 CREATE OR REPLACE TABLE Pipeline3 AS
-SELECT pointid, Place
+SELECT PointId, Place
 FROM PointsExpanded
 WHERE llm_filter(
   {'model_name': 'flockmodel-gptoss'},
@@ -124,31 +124,31 @@ COPY (FROM Pipeline3 ORDER BY PointId) TO 'results/pipeline3.csv';
 
 -- pipeline4: one summary of the models of each vehicle type (llama3)
 CREATE OR REPLACE TABLE VehicleReduced AS
-SELECT row_number() OVER (ORDER BY vehicletype) AS Id, vehicletype, categoryDesc
+SELECT row_number() OVER (ORDER BY VehicleType) AS Id, VehicleType, CategoryDesc
 FROM (
-  SELECT vehicletype,
+  SELECT VehicleType,
     llm_reduce({'model_name': 'flockmodel-llama'},
       {'prompt' : 'Summarize the characteristics of each type of vehicles in the
-        corresponding category', 'context_columns': [{'data': model}]}) AS categoryDesc
+        corresponding category', 'context_columns': [{'data': Model}]}) AS CategoryDesc
   FROM Vehicles
-  GROUP BY vehicletype );
+  GROUP BY VehicleType );
 COPY (FROM VehicleReduced ORDER BY Id) TO 'results/pipeline4.parquet';
 COPY (FROM VehicleReduced ORDER BY Id) TO 'results/pipeline4.csv';
 
 -- pipeline5: the similarity of the summaries by their embeddings (llama3)
 CREATE OR REPLACE TABLE VehicleEmbed AS
-SELECT Id, vehicletype, categoryDesc,
+SELECT Id, VehicleType, CategoryDesc,
   llm_embedding(
     {'model_name': 'flockmodel-llama'},
-    {'context_columns': [{'data': categoryDesc}]}) AS VehEmbedding
+    {'context_columns': [{'data': CategoryDesc}]}) AS VehEmbedding
 FROM VehicleReduced;
 SELECT Id, len(VehEmbedding) AS dimension FROM VehicleEmbed ORDER BY Id;
 CREATE OR REPLACE TABLE Pipeline5All AS
-SELECT v1.Id AS Id1, v2.Id AS Id2, v1.categoryDesc AS Description1,
-  v2.categoryDesc AS Description2,
-  array_cosine_similarity(v1.vehembedding::DOUBLE[4096],
-  v2.vehembedding::DOUBLE[4096]) AS similarity
+SELECT v1.Id AS Id1, v2.Id AS Id2, v1.CategoryDesc AS Description1,
+  v2.CategoryDesc AS Description2,
+  array_cosine_similarity(v1.VehEmbedding::DOUBLE[4096],
+  v2.VehEmbedding::DOUBLE[4096]) AS Similarity
 FROM VehicleEmbed v1 JOIN VehicleEmbed v2
-  ON v1.id < v2.id AND v1.vehicletype != v2.vehicletype;
+  ON v1.Id < v2.Id AND v1.VehicleType != v2.VehicleType;
 COPY (FROM Pipeline5All ORDER BY Id1, Id2) TO 'results/pipeline5_all.csv';
-COPY (FROM Pipeline5All WHERE similarity > 0.8 ORDER BY Id1, Id2) TO 'results/pipeline5.csv';
+COPY (FROM Pipeline5All WHERE Similarity > 0.8 ORDER BY Id1, Id2) TO 'results/pipeline5.csv';

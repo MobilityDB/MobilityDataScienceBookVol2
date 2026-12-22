@@ -22,7 +22,7 @@
   },
   {
    "id": "trajpairs",
-   "duck": "WITH Timespan(Period) AS (\n SELECT tstzspan '[2026-01-20 11:00:00+00, 2026-01-20 23:30:00+00)' ),\nTimeShips(MMSI, Trip) AS (\n SELECT MMSI, atTime(s.Trip, t.Period)\n FROM Ships s TABLESAMPLE RESERVOIR (300 ROWS) REPEATABLE (1),\n   Timespan t\n WHERE atTime(s.Trip, t.Period) IS NOT NULL )\nSELECT s1.MMSI, s2.MMSI, s1.Trip, s2.Trip,\n ST_AsText(trajectory(s1.Trip)) as traj1,\n ST_AsText(trajectory(s2.Trip)) as traj2\nFROM TimeShips s1, TimeShips s2\nWHERE s1.MMSI < s2.MMSI AND eDwithin(s1.Trip, s2.Trip, 300)"
+   "duck": "WITH Timespan(Period) AS (\n SELECT tstzspan '[2026-01-20 11:00:00+00, 2026-01-20 23:30:00+00)' ),\nTimeShips(MMSI, Trip) AS (\n SELECT MMSI, atTime(s.Trip, t.Period)\n FROM Ships s TABLESAMPLE RESERVOIR (300 ROWS) REPEATABLE (1),\n   Timespan t\n WHERE atTime(s.Trip, t.Period) IS NOT NULL )\nSELECT s1.MMSI, s2.MMSI, s1.Trip, s2.Trip,\n ST_AsText(trajectory(s1.Trip)) as Traj1,\n ST_AsText(trajectory(s2.Trip)) as Traj2\nFROM TimeShips s1, TimeShips s2\nWHERE s1.MMSI < s2.MMSI AND eDwithin(s1.Trip, s2.Trip, 300)"
   }
  ]
 }

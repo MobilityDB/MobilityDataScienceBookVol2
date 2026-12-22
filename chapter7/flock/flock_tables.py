@@ -91,11 +91,11 @@ def main():
         print(f"{r['PointId']} & {cell(r['Place'], 105, t5)} \\\\")
     print('%% tab:example4res')
     for r in rows(results, 'pipeline4'):
-        print(f"{r['VehicleType']} & {cell(r['categoryDesc'], 150, t5)} \\\\")
+        print(f"{r['VehicleType']} & {cell(r['CategoryDesc'], 150, t5)} \\\\")
     print('%% tab:example5res')
     for r in rows(results, 'pipeline5_all'):
         print(f"{cell(r['Description1'], 27, t5)} & {cell(r['Description2'], 27, t5)} & "
-              f"{float(r['similarity']):.4f} \\\\")
+              f"{float(r['Similarity']):.4f} \\\\")
 
 
 if __name__ == '__main__':

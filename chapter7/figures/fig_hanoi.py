@@ -24,8 +24,7 @@
 """Figures of the BerlinMOD-Hanoi section of Chapter 7 (Figs. tripsHanoi to tripsinstants), drawn
 with Folium over the SVG vector basemap of `#VectorTiles` printed in the chapter (vtiles.py),
 printed by `#print_map` of vgprint.py as `#shot` of fig_md.py does, from the CSV files written
-by hanoi_figdata.sql (DuckDB) or hanoi_figdata_pg.sql (MobilityDB), whose geometries are in
-longitude and latitude. Every map PDF is all vectors and carries no text; a legend the caption
+by hanoi_figdata.sql, whose geometries are in longitude and latitude. Every map PDF is all vectors and carries no text; a legend the caption
 needs is a TikZ overlay written by `#write_overlay`. Each map is laid out at half its pixel size
 (device scale 2). tripdistricts, which has no basemap, is the matplotlib figure of the
 notebook saved as a PDF."""
@@ -130,7 +129,7 @@ def save(m, name, size, bounds=None, view=None, incl=None, width=None, hybrid=Fa
 
 
 munis = pd.read_csv(D + 'municipalities.csv')
-munis['geom'] = munis['geo'].apply(wkt.loads)
+munis['geom'] = munis['Geo'].apply(wkt.loads)
 # the colours of the districts, as the notebook assigns them (cell 27) with
 # seaborn.color_palette('hls', n): n hues from 0.01, at lightness 0.6 and saturation 0.65
 munis['color'] = [mcolors.to_hex(colorsys.hls_to_rgb((i / len(munis) + 0.01) % 1, 0.6, 0.65))
@@ -145,7 +144,7 @@ def add_munis(m, opacity=0.6, weight=0.8):
 
 if {'tripsHanoi', 'municipalitiesHanoi'} & set(which):
     trips = pd.read_csv(D + 'trips.csv')
-    trips['geom'] = trips['traj'].apply(wkt.loads)
+    trips['geom'] = trips['Traj'].apply(wkt.loads)
 
 if 'tripsHanoi' in which:
     m = new_map('liberty-city')
@@ -166,7 +165,7 @@ if 'municipalitiesHanoi' in which:
 
 if 'maxtripmuni' in which:
     df = pd.read_csv(D + 'maxtripmuni.csv')
-    trip = wkt.loads(df['trajectory'].iloc[0])
+    trip = wkt.loads(df['Trajectory'].iloc[0])
     m = new_map('positron')
     # the municipalities the trip crosses take, in the order the trip enters them, the colours of
     # tab10 but its red and grey, and the others are grey, each bounded by a white line, so that
@@ -191,7 +190,7 @@ if 'maxtripmuni' in which:
 if 'totaldistpermuni' in which:
     # the choropleth of the notebook (cell 44); its scale goes to the LaTeX figure, not the map
     km = pd.read_csv(D + 'totaldist.csv')
-    g = munis.merge(km, left_on='municipalityname', right_on='municipalityname', how='left')
+    g = munis.merge(km, left_on='MunicipalityName', right_on='MunicipalityName', how='left')
     vmax = 10000 if g['TotalKm'].max() <= 10000 else 1000 * -(-g['TotalKm'].max() // 1000)
     colormap = linear.Oranges_09.scale(0, vmax).to_step(n=10)
     m = new_map('positron')
@@ -223,8 +222,8 @@ if 'closetrips' in which:
 
 if {'closetraj_a', 'closetraj_b'} & set(which):
     df = pd.read_csv(D + 'closetraj.csv')
-    df['g1'] = df['geom1'].apply(wkt.loads)
-    df['g2'] = df['geom2'].apply(wkt.loads)
+    df['g1'] = df['Geom1'].apply(wkt.loads)
+    df['g2'] = df['Geom2'].apply(wkt.loads)
     # the detail is centred on the midpoint of the longest stretch along which two vehicles meet
     longest = max((line for g in df['g1'] for line in lines_of(g)), key=lambda line: line.length)
     centre = longest.interpolate(0.5, normalized=True)
@@ -245,8 +244,8 @@ if {'closetraj_a', 'closetraj_b'} & set(which):
 
 if 'tripsinstants' in which:
     df = pd.read_csv(D + 'tripsinstants.csv')
-    df['traj'] = df['trajectory'].apply(wkt.loads)
-    df['pt'] = df['point'].apply(wkt.loads)
+    df['traj'] = df['Trajectory'].apply(wkt.loads)
+    df['pt'] = df['Point'].apply(wkt.loads)
     m = new_map('positron')
     for g in df['traj']:
         for line in lines_of(g):
@@ -298,17 +297,17 @@ if 'tripdistricts' in which:
     random.seed(1)
     counts = pd.read_csv(D + 'districtcount.csv')
     clips = pd.read_csv(D + 'districttrips.csv')
-    m3857 = munis.set_index('municipalityname')
+    m3857 = munis.set_index('MunicipalityName')
     W = 0.95 * 332.89723 / 72.27   # 0.95 svmono \textwidth, in inches
     fig, axes = plt.subplots(2, 3, figsize=(W, 0.76 * W), layout='constrained')
     for idx in range(6):
         ax = axes[idx // 3][idx % 3]
-        name = counts.iloc[idx]['municipalityname']
-        n = counts.iloc[idx]['intersectCount']
-        g = wkt.loads(m3857.loc[name, 'geo3857'])
+        name = counts.iloc[idx]['MunicipalityName']
+        n = counts.iloc[idx]['IntersectCount']
+        g = wkt.loads(m3857.loc[name, 'Geo3857'])
         ax.add_patch(poly_patch(g, m3857.loc[name, 'color']))
-        sub = clips[clips['municipalityname'] == name]
-        for c, w in zip(trip_colors(len(sub)), sub['trajClip']):
+        sub = clips[clips['MunicipalityName'] == name]
+        for c, w in zip(trip_colors(len(sub)), sub['TrajClip']):
             for line in lines_of(wkt.loads(w)):
                 xs, ys = line.xy
                 ax.plot(xs, ys, color=c, linewidth=0.4, rasterized=True)

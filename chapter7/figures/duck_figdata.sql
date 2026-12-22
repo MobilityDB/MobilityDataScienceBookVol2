@@ -25,37 +25,38 @@
 
 -- Data of the four maps of the DuckDB section (Figs. duckdbcentroid, ships1000m, countships1000m,
 -- k-5-NN), from the queries printed in the chapter, written as CSV for fig_duck.py.
+LOAD spatial;
 SET TimeZone = 'UTC';
 SET geometry_always_xy = true;
 COPY (
-SELECT MMSI, DATE_TRUNC('hour', t) AS ReportHour,
-  ST_AsText(ST_Centroid(ST_Collect(ARRAY_AGG(geom)))) AS centroid_wkt
+SELECT MMSI, DATE_TRUNC('hour', T) AS ReportHour,
+  ST_AsText(ST_Centroid(ST_Collect(ARRAY_AGG(Geom)))) AS CentroidWkt
 FROM AISInput
 GROUP BY MMSI, ReportHour
 ORDER BY MMSI, ReportHour
 ) TO 'data/ais/centroids.csv' (HEADER);
 COPY (
 WITH Target AS (
-  SELECT Geom, t
+  SELECT Geom, T
   FROM AISInput
   WHERE MMSI = 219015442
-  ORDER BY t DESC
+  ORDER BY T DESC
   LIMIT 1 )
-SELECT other.MMSI, other.t, ST_AsText(other.Geom) AS Geom
+SELECT other.MMSI, other.T, ST_AsText(other.Geom) AS Geom
 FROM AISInput other, Target t
 WHERE other.MMSI <> 219015442 AND
   ST_Distance_Sphere(other.Geom, t.Geom) <= 1000 AND
-  ABS(EXTRACT(EPOCH FROM (other.t - t.t))) <= 60
+  ABS(EXTRACT(EPOCH FROM (other.T - t.T))) <= 60
 ) TO 'data/ais/ships1000m.csv' (HEADER);
 COPY (
-SELECT ST_AsText(Geom) AS Geom, t FROM AISInput WHERE MMSI = 219015442 ORDER BY t DESC LIMIT 1
+SELECT ST_AsText(Geom) AS Geom, T FROM AISInput WHERE MMSI = 219015442 ORDER BY T DESC LIMIT 1
 ) TO 'data/ais/target.csv' (HEADER);
 COPY (
 WITH Latest AS (
-  SELECT MMSI, geom, t
+  SELECT MMSI, Geom, T
   FROM (
     SELECT *, ROW_NUMBER() OVER (PARTITION BY MMSI
-      ORDER BY t DESC) AS RowNo
+      ORDER BY T DESC) AS RowNo
     FROM AISInput )
   WHERE RowNo = 1 ),
 Neighbors AS (
@@ -63,7 +64,7 @@ Neighbors AS (
   FROM Latest l1, Latest l2
   WHERE l1.MMSI <> l2.MMSI AND
     ST_Distance_Sphere(l1.Geom, l2.Geom) <= 1000 AND
-    ABS(EXTRACT(EPOCH FROM (l1.t - l2.t))) <= 60 )
+    ABS(EXTRACT(EPOCH FROM (l1.T - l2.T))) <= 60 )
 SELECT l.MMSI, ST_AsText(l.Geom) AS Geom, COUNT(n.MMSI2) AS NeighborCount
 FROM Latest l LEFT JOIN Neighbors n ON l.MMSI = n.MMSI1
 GROUP BY l.MMSI, l.Geom
@@ -71,22 +72,22 @@ ORDER BY NeighborCount DESC
 ) TO 'data/ais/countships1000m.csv' (HEADER);
 COPY (
 WITH Latest AS (
-  SELECT MMSI, geom, t
+  SELECT MMSI, Geom, T
   FROM (
     SELECT *, ROW_NUMBER() OVER (PARTITION BY MMSI
-      ORDER BY t DESC) AS RowNo
+      ORDER BY T DESC) AS RowNo
     FROM AISInput )
   WHERE RowNo = 1 ),
 Target AS (
-  SELECT MMSI, geom, t
+  SELECT MMSI, Geom, T
   FROM Latest
   WHERE MMSI = 219015442 )
-SELECT o.MMSI, ST_AsText(o.geom) AS geom,
-  ST_Distance_Sphere(o.geom, t.geom) AS Distance,
-  ABS(EXTRACT(EPOCH FROM (o.t - t.t))) AS TimeDiff
+SELECT o.MMSI, ST_AsText(o.Geom) AS Geom,
+  ST_Distance_Sphere(o.Geom, t.Geom) AS Distance,
+  ABS(EXTRACT(EPOCH FROM (o.T - t.T))) AS TimeDiff
 FROM Latest o JOIN Target t ON o.MMSI <> t.MMSI
-WHERE ST_Distance_Sphere(o.geom, t.geom) <= 1000 AND
-  ABS(EXTRACT(EPOCH FROM (o.t - t.t))) <= 60
+WHERE ST_Distance_Sphere(o.Geom, t.Geom) <= 1000 AND
+  ABS(EXTRACT(EPOCH FROM (o.T - t.T))) <= 60
 ORDER BY Distance
 LIMIT 5
 ) TO 'data/ais/k5nn.csv' (HEADER);

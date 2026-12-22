@@ -32,21 +32,25 @@ LOAD spatial;
 LOAD '${MOBILITYDUCK_EXTENSION}';
 LOAD postgres;
 CREATE OR REPLACE TABLE Trips AS
-SELECT TripId, VehicleId, Trip::tgeompoint AS Trip
+SELECT TripId AS TripId, VehicleId AS VehicleId, Trip::tgeompoint AS Trip
 FROM postgres_scan('${PG_HANOI}', 'public', 'trips');
 ALTER TABLE Trips ADD COLUMN Trajectory GEOMETRY;
 UPDATE Trips SET Trajectory = trajectory(Trip);
 CREATE OR REPLACE TABLE Municipalities AS
-SELECT MunicipalityId, MunicipalityName, Population, PercPop, PopDensityKm2, NoEnterp,
-  PercEnterp, MunicipalityGeo
+SELECT MunicipalityId AS MunicipalityId, MunicipalityName AS MunicipalityName,
+  Population AS Population, PercPop AS PercPop, PopDensityKm2 AS PopDensityKm2,
+  NoEnterp AS NoEnterp, PercEnterp AS PercEnterp, MunicipalityGeo AS MunicipalityGeo
 FROM postgres_scan('${PG_HANOI}', 'public', 'municipalities');
 CREATE OR REPLACE TABLE Points AS
-SELECT PointId, PosX, PosY, ST_Point(PosX, PosY) AS Geom
+SELECT PointId AS PointId, PosX AS PosX, PosY AS PosY, ST_Point(PosX, PosY) AS Geom
 FROM postgres_scan('${PG_HANOI}', 'public', 'points');
 CREATE OR REPLACE TABLE Vehicles AS
-SELECT * FROM postgres_scan('${PG_HANOI}', 'public', 'vehicles');
+SELECT VehicleId AS VehicleId, Licence AS Licence, VehicleType AS VehicleType,
+  Model AS Model
+FROM postgres_scan('${PG_HANOI}', 'public', 'vehicles');
 CREATE OR REPLACE TABLE Licences AS
-SELECT * FROM postgres_scan('${PG_HANOI}', 'public', 'licences');
+SELECT LicenceId AS LicenceId, Licence AS Licence, VehicleId AS VehicleId
+FROM postgres_scan('${PG_HANOI}', 'public', 'licences');
 CREATE OR REPLACE VIEW Licences1 AS SELECT * FROM Licences ORDER BY LicenceId LIMIT 10;
 SELECT (SELECT COUNT(*) FROM Trips) AS trips, (SELECT COUNT(*) FROM Municipalities) AS munis,
   (SELECT COUNT(*) FROM Points) AS points, (SELECT COUNT(*) FROM Vehicles) AS vehicles,

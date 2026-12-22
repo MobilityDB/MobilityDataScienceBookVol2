@@ -147,11 +147,10 @@ captions.
    `pip install folium==0.20.0 branca==0.8.2 pandas==2.3.3 shapely==2.2.0 matplotlib==3.11.2 pillow==12.3.0 pikepdf==10.16.0 playwright==1.63.0`
    and `playwright install chromium`. Set `CHROME` to use another Chromium executable.
 2. In `figures/`, create `data/ais`, `data/hanoi` and `out`, and write the data of the maps,
-   which the scripts read and write relative to that folder:
+   which the scripts read and write relative to that folder, with `../run_duckdb.sh`:
    - `md_figdata.sql` and `duck_figdata.sql` in `ais_ch7.duckdb`, the DuckDB database that
-     `mobilityDuckAIS.ipynb` builds with the tables `AISInput` and `ships`;
-   - `hanoi_figdata.sql` in `$CH7_DB_DIR/hanoi.duckdb`, or `hanoi_figdata_pg.sql` with `psql`
-     in `PG_HANOI`.
+     `mobilityDuckAIS.ipynb` builds with the tables `AISInput` and `Ships`;
+   - `hanoi_figdata.sql` in `$CH7_DB_DIR/hanoi.duckdb`.
 3. Draw the maps into `out`: `python3 fig_md.py`, `python3 fig_duck.py` and
    `python3 fig_hanoi.py`; each takes the names of the figures to draw, by default all of them.
 

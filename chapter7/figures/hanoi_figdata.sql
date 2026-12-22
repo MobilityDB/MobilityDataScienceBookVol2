@@ -24,65 +24,66 @@
  *****************************************************************************/
 
 -- Data of the maps of the BerlinMOD-Hanoi section of Chapter 7, in the Hanoi database of DuckDB
--- that load/hanoi_duckdb.sql builds, from the listings of the chapter: the DuckDB twin of
--- hanoi_figdata_pg.sql, with the same columns, orders and simplifications. The geometries are
--- in longitude and latitude for Folium (the clipped trajectories of tripdistricts stay in
--- EPSG:3857). The trajectories drawn at city scale are simplified with a tolerance of 1 m
--- (ST_Simplify), far below a pixel of these maps; the meeting stretches of closetraj are drawn
--- as computed.
+-- that load/hanoi_duckdb.sql builds, from the listings of the chapter, with their columns named
+-- as the listings name them. The geometries are in longitude and latitude for Folium (the
+-- clipped trajectories of tripdistricts stay in EPSG:3857). The trajectories drawn at city scale
+-- are simplified with a tolerance of 1 m (ST_Simplify), far below a pixel of these maps; the
+-- meeting stretches of closetraj are drawn as computed.
+LOAD spatial;
+LOAD '${MOBILITYDUCK_EXTENSION}';
 SET TimeZone = 'UTC';
 SET threads = 1;
 SET memory_limit = '7000MB';
 CREATE TEMP MACRO lonlat(g) AS ST_AsText(ST_Transform(g, 'EPSG:3857', 'EPSG:4326', true));
 COPY (
-SELECT tripid, vehicleid, lonlat(ST_Simplify(trajectory, 1.0)) AS traj
-FROM trips
-ORDER BY tripid
+SELECT TripId, VehicleId, lonlat(ST_Simplify(Trajectory, 1.0)) AS Traj
+FROM Trips
+ORDER BY TripId
 ) TO 'data/hanoi/trips.csv' (HEADER);
 COPY (
-SELECT municipalityid, municipalityname, lonlat(municipalitygeo) AS geo,
-  ST_AsText(municipalitygeo) AS geo3857
-FROM municipalities
-ORDER BY municipalityid
+SELECT MunicipalityId, MunicipalityName, lonlat(MunicipalityGeo) AS Geo,
+  ST_AsText(MunicipalityGeo) AS Geo3857
+FROM Municipalities
+ORDER BY MunicipalityId
 ) TO 'data/hanoi/municipalities.csv' (HEADER);
 COPY (
-WITH tripInt AS (
-  SELECT vehicleid, tripid,
-    COUNT(DISTINCT m.municipalityid) AS intersectCount
-  FROM trips t, municipalities m
-  WHERE eintersects(trip, municipalitygeo)
-  GROUP BY vehicleid, tripid )
-SELECT t1.*, lonlat(ST_Simplify(t.trajectory, 1.0)) AS trajectory
-FROM trips t JOIN tripInt t1 ON (t.tripId = t1.tripId AND t.vehicleid = t1.vehicleid)
-ORDER BY intersectCount DESC, t1.tripid
+WITH TripInt AS (
+  SELECT VehicleId, TripId,
+    COUNT(DISTINCT m.MunicipalityId) AS IntersectCount
+  FROM Trips t, Municipalities m
+  WHERE eIntersects(Trip, MunicipalityGeo)
+  GROUP BY VehicleId, TripId )
+SELECT t1.*, lonlat(ST_Simplify(t.Trajectory, 1.0)) AS Trajectory
+FROM Trips t JOIN TripInt t1 ON (t.TripId = t1.TripId AND t.VehicleId = t1.VehicleId)
+ORDER BY IntersectCount DESC, t1.TripId
 LIMIT 5
 ) TO 'data/hanoi/maxtripmuni.csv' (HEADER);
 COPY (
-SELECT municipalityid, municipalityname, COUNT(*) AS intersectCount
-FROM trips t, municipalities m
-WHERE eintersects(t.trip, m.municipalitygeo)
-GROUP BY municipalityid, municipalityname
-ORDER BY 3 DESC, municipalityid
+SELECT MunicipalityId, MunicipalityName, COUNT(*) AS IntersectCount
+FROM Trips t, Municipalities m
+WHERE eIntersects(t.Trip, m.MunicipalityGeo)
+GROUP BY MunicipalityId, MunicipalityName
+ORDER BY 3 DESC, MunicipalityId
 ) TO 'data/hanoi/districtcount.csv' (HEADER);
 COPY (
 WITH Top6 AS (
-  SELECT m.municipalityid, COUNT(*) AS c
-  FROM trips t, municipalities m
-  WHERE eintersects(t.trip, m.municipalitygeo)
-  GROUP BY m.municipalityid
-  ORDER BY c DESC, m.municipalityid
+  SELECT m.MunicipalityId, COUNT(*) AS C
+  FROM Trips t, Municipalities m
+  WHERE eIntersects(t.Trip, m.MunicipalityGeo)
+  GROUP BY m.MunicipalityId
+  ORDER BY C DESC, m.MunicipalityId
   LIMIT 6 )
-SELECT m.municipalityname, t.tripid,
-  ST_AsText(ST_Simplify(trajectory(atGeometry(t.trip, m.municipalitygeo)), 1.0)) AS trajClip
-FROM trips t, municipalities m, Top6 x
-WHERE m.municipalityid = x.municipalityid AND eintersects(t.trip, m.municipalitygeo)
-ORDER BY m.municipalityname, t.tripid
+SELECT m.MunicipalityName, t.TripId,
+  ST_AsText(ST_Simplify(trajectory(atGeometry(t.Trip, m.MunicipalityGeo)), 1.0)) AS TrajClip
+FROM Trips t, Municipalities m, Top6 x
+WHERE m.MunicipalityId = x.MunicipalityId AND eIntersects(t.Trip, m.MunicipalityGeo)
+ORDER BY m.MunicipalityName, t.TripId
 ) TO 'data/hanoi/districttrips.csv' (HEADER);
 COPY (
-SELECT m.MunicipalityName AS municipalityname,
-  round((SUM(length(atGeometry(t.trip, m.MunicipalityGeo))) / 1000)::numeric, 3) AS TotalKm
+SELECT m.MunicipalityName,
+  round((SUM(length(atGeometry(t.Trip, m.MunicipalityGeo))) / 1000)::numeric, 3) AS TotalKm
 FROM Trips t, Municipalities m
-WHERE eintersects(t.trip, m.MunicipalityGeo)
+WHERE eIntersects(t.Trip, m.MunicipalityGeo)
 GROUP BY m.MunicipalityName
 ORDER BY 1
 ) TO 'data/hanoi/totaldist.csv' (HEADER);
@@ -90,8 +91,8 @@ COPY (
 SELECT DISTINCT t1.VehicleId AS VehicleId1, t1.TripId AS TripId1,
   lonlat(ST_Simplify(t1.Trajectory, 1.0)) AS Traj1, t2.VehicleId AS VehicleId2,
   t2.TripId AS TripId2, lonlat(ST_Simplify(t2.Trajectory, 1.0)) AS Traj2
-FROM (SELECT * FROM trips ORDER BY TripId LIMIT 1000) t1,
-  (SELECT * FROM trips ORDER BY TripId LIMIT 1000) t2
+FROM (SELECT * FROM Trips ORDER BY TripId LIMIT 1000) t1,
+  (SELECT * FROM Trips ORDER BY TripId LIMIT 1000) t2
 WHERE t1.VehicleId < t2.VehicleId AND eDwithin(t1.Trip, t2.Trip, 10.0)
 ORDER BY 1, 4, 2, 5
 ) TO 'data/hanoi/closepairs.csv' (HEADER);
@@ -99,23 +100,23 @@ COPY (
 WITH Temp AS (
   SELECT l1.Licence AS Licence1,
     t2.VehicleId AS Car2Id, whenTrue(tDwithin(t1.Trip, t2.Trip, 3.0)) AS Periods,
-    atTime(t1.trip, whenTrue(tDwithin(t1.Trip, t2.Trip, 3.0))) AS tt1,
-    atTime(t2.trip, whenTrue(tDwithin(t1.Trip, t2.Trip, 3.0))) AS tt2
+    atTime(t1.Trip, whenTrue(tDwithin(t1.Trip, t2.Trip, 3.0))) AS TT1,
+    atTime(t2.Trip, whenTrue(tDwithin(t1.Trip, t2.Trip, 3.0))) AS TT2
   FROM Trips t1, Licences1 l1, Trips t2, Vehicles v
   WHERE t1.VehicleId = l1.VehicleId AND
     t2.VehicleId = v.VehicleId AND
     t1.VehicleId <> t2.VehicleId AND
-    t2.Trip && expandSpace(t1.trip::STBOX, 3.0) )
-SELECT Licence1 AS licence1, Car2Id AS car2id, lonlat(trajectory(tt1)) AS geom1,
-  lonlat(trajectory(tt2)) AS geom2, Periods::VARCHAR AS periods
+    t2.Trip && expandSpace(t1.Trip::STBOX, 3.0) )
+SELECT Licence1, Car2Id, lonlat(trajectory(TT1)) AS Geom1,
+  lonlat(trajectory(TT2)) AS Geom2, Periods::VARCHAR AS Periods
 FROM Temp
 WHERE Periods IS NOT NULL
 ORDER BY 1, 2, 5
 ) TO 'data/hanoi/closetraj.csv' (HEADER);
 COPY (
-SELECT DISTINCT t.TripId AS tripid, v.Licence AS licence, p.PointId AS pointid,
-  lonlat(p.Geom) AS point, startTimestamp(atValue(t.Trip, p.Geom)) AS Instant,
-  lonlat(ST_Simplify(t.trajectory, 1.0)) AS trajectory
+SELECT DISTINCT t.TripId, v.Licence, p.PointId, lonlat(p.Geom) AS Point,
+  startTimestamp(atValue(t.Trip, p.Geom)) AS Instant,
+  lonlat(ST_Simplify(t.Trajectory, 1.0)) AS Trajectory
 FROM Trips t, Vehicles v, Points p
 WHERE t.VehicleId = v.VehicleId AND v.VehicleType = 'passenger' AND
   eIntersects(t.Trip, ST_Buffer(p.Geom, 10))

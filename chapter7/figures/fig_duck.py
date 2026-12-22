@@ -88,7 +88,7 @@ INNER_HARBOUR = (tgt.y - 380 * _ky, tgt.x - 560 * _kx, tgt.y + 600 * _ky, tgt.x 
 
 if 'centroid' in which:
     gdf = pd.read_csv(D + 'centroids.csv')
-    gdf['geometry'] = gdf['centroid_wkt'].apply(lambda s: wkt.loads(s) if isinstance(s, str) else None)
+    gdf['geometry'] = gdf['CentroidWkt'].apply(lambda s: wkt.loads(s) if isinstance(s, str) else None)
     gdf = gdf[gdf['geometry'].notnull()]
     m = folium.Map(location=[57.07, 10.66], zoom_start=8, tiles=None)
     VectorTiles('positron').add_to(m)
@@ -147,7 +147,7 @@ if 'count' in which:
 
 if 'k5nn' in which:
     gdf = pd.read_csv(D + 'k5nn.csv')
-    gdf['geometry'] = gdf['geom'].apply(wkt.loads)
+    gdf['geometry'] = gdf['Geom'].apply(wkt.loads)
     pts = list(gdf['geometry']) + [tgt]
     center = [(min(p.y for p in pts) + max(p.y for p in pts)) / 2,
               (min(p.x for p in pts) + max(p.x for p in pts)) / 2]
