@@ -62,7 +62,8 @@ def statements():
     with open(os.path.join(HERE, "flights_queries.sql")) as f:
         text = re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S)
     lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("--")]
-    return [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
+    return [s.strip() for s in re.split(r";(?=(?:[^']*'[^']*')*[^']*$)", "\n".join(lines))
+            if s.strip()]
 
 
 def log(name, rnd, secs, info):

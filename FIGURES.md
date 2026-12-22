@@ -165,7 +165,7 @@ figures that are TikZ pictures written inside the text of a chapter are not list
 | 8.14 | Plan Visualization: DAG | `plan_snake2.pdf` | `chapter8/figures/plan_snake2.dot` |
 | 8.15 | (a) Choropleth maps showing the number of trips per starting station; (b) The destination station for afternoon trips starting in Manhattan and ending in another borough | `map1new.pdf`, `map2new.pdf` | `chapter8/figures/citibike_maps.py` |
 | 8.16 | Ratio between pick-up and returns in stations located in a radius of 500 m from Columbus circle in Manhattan, between 6 pm and 5 am | `columbus.pdf` | `chapter8/figures/citibike_maps.py`, `chapter8/figures/export_maps.sql` |
-| 8.17 | The 5,086 flights over Europe on March 1, 2026, between 8 and 9 o'clock UTC | `flightsQuery1.pdf` | `chapter8/figures/flights_queries_maps.py` |
+| 8.17 | The flights over Europe on March 1, 2026, between 8 and 9 o'clock UTC | `flightsQuery1.pdf` | `chapter8/figures/flights_queries_maps.py` |
 | 8.18 | The 245 flights leaving Brussels on March 1, 2026: their routes (red) and their destinations (black) | `flightsQuery2.pdf` | `chapter8/figures/flights_queries_maps.py` |
 | 8.19 | Distance in kilometers flown over each country by the flights over Europe on March 1, 2026, on a logarithmic scale | `flightsQuery3.pdf`, `flightsQuery3_scale` | `chapter8/figures/flights_queries_maps.py` |
 | 8.20 | Number of aircraft in the air over Europe on March 1, 2026, at each instant of the day | `flightsQuery4.pdf` | `chapter8/figures/flights_queries_maps.py` |

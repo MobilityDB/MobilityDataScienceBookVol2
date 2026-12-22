@@ -59,7 +59,7 @@ GROUP BY Hour;
 \copy (SELECT Hour, ICAO24, Instants, Length FROM HourlyTrips ORDER BY 1, 2) TO 'out/flights_stream_queries_q1.csv' CSV HEADER
 
 -- The flights that end at Brussels: the reports of an aircraft, cut by a silence of one hour
--- or more, whose last report lies in the envelope of Brussels
+-- or more, whose last report lies in the box of Brussels
 DROP TABLE IF EXISTS BrusselsArrivals;
 CREATE TABLE BrusselsArrivals(ICAO24, SessionStart, SessionEnd, Instants, Length) AS
 WITH Reports AS (
@@ -78,7 +78,8 @@ Trips AS (
   GROUP BY ICAO24, Session )
 SELECT ICAO24, SessionStart, SessionEnd, numInstants(Trip), length(Trip)
 FROM Trips
-WHERE ST_Intersects(endValue(Trip), ST_MakeEnvelope(4.25, 50.75, 4.60, 50.95, 4326)::geography);
+WHERE ST_Intersects(endValue(Trip)::geometry,
+  stbox 'SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))'::geometry);
 
 SELECT COUNT(*) AS Flights, COUNT(DISTINCT ICAO24) AS Aircraft, SUM(Instants) AS Instants,
   round((SUM(Length) / 1000)::numeric, 3) AS Km

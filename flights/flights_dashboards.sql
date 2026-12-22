@@ -40,8 +40,10 @@ SET timezone = 'UTC';
 
 -------------------------------------------------------------------------------
 -- The flights over Europe, in the Lambert azimuthal equal-area projection of Europe
--- (EPSG:3035), whose trajectory is a single line. The envelope is the area of use of the
--- projection.
+-- (EPSG:3035), whose trajectory is a single line, with the periods during which each lies over
+-- Europe. Europe is the area of use of the projection, the box of its longitudes and latitudes,
+-- against which atStbox restricts each flight read as a tgeompoint in WGS84 before it is
+-- projected.
 -------------------------------------------------------------------------------
 
 DROP TABLE IF EXISTS SRID3035;
@@ -50,12 +52,19 @@ SELECT ST_MakeEnvelope(-35.58, 24.60, 44.83, 84.73, 4326);
 
 DROP TABLE IF EXISTS FlightsEU;
 CREATE TABLE FlightsEU(ICAO24, CallSign, FlightPeriod, Flight, Velocity, Heading, VertRate,
-  Alert, GeoAltitude) AS
-SELECT ICAO24, CallSign, FlightPeriod, transform(Flight::tgeompoint, 3035), Velocity, Heading,
-  VertRate, Alert, GeoAltitude
-FROM Flights f, SRID3035 s
-WHERE ST_GeometryType(trajectory(Flight::tgeompoint)) = 'ST_LineString' AND
-  eIntersects(f.Flight, s.Env);
+  Alert, GeoAltitude, EuropeTime) AS
+WITH Europe(Box) AS (
+  SELECT stbox 'SRID=4326;STBOX X((-35.58,24.60),(44.83,84.73))' ),
+Over(ICAO24, CallSign, FlightPeriod, Flight, Velocity, Heading, VertRate, Alert, GeoAltitude,
+  EuropeTime) AS (
+  SELECT ICAO24, CallSign, FlightPeriod, Flight::tgeompoint, Velocity, Heading, VertRate,
+    Alert, GeoAltitude, getTime(atStbox(Flight::tgeompoint, Box))
+  FROM Flights, Europe
+  WHERE ST_GeometryType(trajectory(Flight::tgeompoint)) = 'ST_LineString' )
+SELECT ICAO24, CallSign, FlightPeriod, transform(Flight, 3035), Velocity, Heading, VertRate,
+  Alert, GeoAltitude, EuropeTime
+FROM Over
+WHERE EuropeTime IS NOT NULL;
 
 SELECT COUNT(*) AS FlightsEU FROM FlightsEU;
 
@@ -67,17 +76,17 @@ SELECT COUNT(*) AS FlightsEU FROM FlightsEU;
 -- the flights over Brussels while they climb. Each row gives the altitude, the vertical rate and
 -- the position of one flight at the same instant T.
 
-WITH Brussels(BrusselsEnv) AS (
-  SELECT ST_MakeEnvelope(4.25, 50.75, 4.60, 50.95, 4326)::geography ),
+WITH Brussels(Box) AS (
+  SELECT stbox 'SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))' ),
 AscSpan(Span) AS (
   SELECT floatspan '[1,20]' ),
 TimePeriod(Period) AS (
   SELECT tstzspan '[2026-03-01 00:00:00, 2026-03-01 23:59:00)' ),
 TargetFlight(ICAO24, CallSign, RestFlight, RestGeoAlt, RestVertRate) AS (
-  SELECT ICAO24, CallSign, atGeometry(atTime(Flight, Period), BrusselsEnv),
+  SELECT ICAO24, CallSign, atStbox(atTime(Flight::tgeompoint, Period), Box),
     atTime(GeoAltitude, Period), atTime(VertRate, Period)
   FROM Flights, TimePeriod, Brussels
-  WHERE atGeometry(atTime(Flight, Period), BrusselsEnv) IS NOT NULL ),
+  WHERE atStbox(atTime(Flight::tgeompoint, Period), Box) IS NOT NULL ),
 FlightAscent(ICAO24, CallSign, RestGeoAlt, AscTrip, RestVertRate) AS (
   SELECT ICAO24, CallSign,
     atTime(RestGeoAlt, getTime(atSpan(RestVertRate, Span))),
@@ -93,8 +102,8 @@ Instants(ICAO24, CallSign, T) AS (
   FROM FlightAscent )
 SELECT f.ICAO24, f.CallSign, getValue(atTime(RestGeoAlt, T)) AS GeoAltitude,
   getValue(atTime(RestVertRate, T)) AS VertRate,
-  ST_X(getValue(atTime(AscTrip, T))::geometry) AS Lon,
-  ST_Y(getValue(atTime(AscTrip, T))::geometry) AS Lat, T
+  ST_X(getValue(atTime(AscTrip, T))) AS Lon,
+  ST_Y(getValue(atTime(AscTrip, T))) AS Lat, T
 FROM FlightAscent f, Instants i
 WHERE f.ICAO24 = i.ICAO24 AND f.CallSign = i.CallSign AND
   getValue(atTime(AscTrip, T)) IS NOT NULL AND
@@ -119,17 +128,15 @@ WHERE p.ICAO24 = f.ICAO24 AND p.PosTs <@ f.FlightPeriod AND p.GeoAltitude IS NOT
 GROUP BY f.ICAO24, f.CallSign;
 
 -- The part of these flights over Europe while they fly, above 3,000 meters and at 100 meters
--- per second or more, cut into pieces of ten minutes. Europe is the envelope of SRID3035 in the
--- projection, its edges split every degree.
+-- per second or more, cut into pieces of ten minutes. The periods over Europe are those of
+-- FlightsEU.
 DROP TABLE IF EXISTS Airborne3D;
 CREATE TABLE Airborne3D(ICAO24, CallSign, Tile, Trip) AS
-WITH Europe(Env) AS (
-  SELECT ST_Transform(ST_Segmentize(Env, 1), 3035) FROM SRID3035 ),
-Airborne(ICAO24, CallSign, Trip) AS (
-  SELECT t.ICAO24, t.CallSign, atGeometry(atTime(t.Trip,
+WITH Airborne(ICAO24, CallSign, Trip) AS (
+  SELECT t.ICAO24, t.CallSign, atTime(t.Trip,
     getTime(atSpan(f.GeoAltitude, floatspan '[3000, 15000]')) *
-    getTime(atSpan(f.Velocity, floatspan '[100, 400]'))), Env)
-  FROM FlightsEU3D t, FlightsEU f, Europe
+    getTime(atSpan(f.Velocity, floatspan '[100, 400]')) * f.EuropeTime)
+  FROM FlightsEU3D t, FlightsEU f
   WHERE t.ICAO24 = f.ICAO24 AND t.CallSign = f.CallSign AND
     atSpan(f.GeoAltitude, floatspan '[3000, 15000]') IS NOT NULL AND
     atSpan(f.Velocity, floatspan '[100, 400]') IS NOT NULL )

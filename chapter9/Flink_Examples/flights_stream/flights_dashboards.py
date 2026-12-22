@@ -123,10 +123,7 @@ statements.add_insert_sql("""
 INSERT INTO ClimbingBrussels
 SELECT ICAO24, TRIM(CallSign), PosTs, Lon, Lat, GeoAltitude, VertRate
 FROM Positions
-WHERE eIntersects(tgeogpointFromText(concat('Point(', CAST(Lon AS STRING), ' ',
-    CAST(Lat AS STRING), ')@', DATE_FORMAT(PosTs, 'yyyy-MM-dd HH:mm:ss.SSS'),
-    '+00')), geography(stboxFromText(
-    'SRID=4326;GEODSTBOX X((4.25,50.75),(4.60,50.95))'))) AND
+WHERE Lon BETWEEN 4.25 AND 4.60 AND Lat BETWEEN 50.75 AND 50.95 AND
   VertRate BETWEEN 1 AND 20 AND GeoAltitude < 2000
 """)
 

@@ -171,8 +171,8 @@ FROM (
   FROM TABLE(SESSION(TABLE Instants PARTITION BY ICAO24,
     DESCRIPTOR(PosTs), INTERVAL '1' HOUR))
   GROUP BY ICAO24, window_start, window_end )
-WHERE eIntersects(atTime(Trip, endTimestamp(Trip)), geography(stboxFromText(
-  'SRID=4326;GEODSTBOX X((4.25,50.75),(4.60,50.95))')))
+WHERE geoIntersects(endValue(tgeompoint(Trip)), geometry(stboxFromText(
+  'SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))')))
 """)
 
 # QUERY 3: the number of aircraft in the air over the envelope of Europe at each instant of

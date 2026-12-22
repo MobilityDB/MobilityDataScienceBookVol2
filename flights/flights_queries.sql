@@ -54,13 +54,11 @@ WHERE ST_Intersects(c.Geom, s.Env);
 
 DROP TABLE IF EXISTS MorningFlights;
 CREATE TABLE MorningFlights(ICAO24, CallSign, Trip) AS
-WITH Europe(Env) AS (
-  SELECT ST_Transform(ST_Segmentize(Env, 1), 3035) FROM SRID3035 ),
-TimePeriod(Period) AS (
+WITH TimePeriod(Period) AS (
   SELECT tstzspan '[2026-03-01 08:00:00+00, 2026-03-01 09:00:00+00)' )
-SELECT ICAO24, CallSign, atGeometry(atTime(Flight, Period), Env)
-FROM FlightsEU, Europe, TimePeriod
-WHERE atGeometry(atTime(Flight, Period), Env) IS NOT NULL;
+SELECT ICAO24, CallSign, atTime(atTime(Flight, Period), EuropeTime)
+FROM FlightsEU, TimePeriod
+WHERE atTime(atTime(Flight, Period), EuropeTime) IS NOT NULL;
 
 SELECT COUNT(*) AS Flights, COUNT(DISTINCT ICAO24) AS Aircraft,
   round((SUM(length(Trip)) / 1000)::numeric, 3) AS Km
@@ -79,11 +77,11 @@ WHERE xMin(Trip::stbox) < -15;
 
 DROP TABLE IF EXISTS BrusselsDepartures;
 CREATE TABLE BrusselsDepartures(ICAO24, CallSign, Route, Destination, Km) AS
-WITH Brussels(Env) AS (
-  SELECT ST_MakeEnvelope(4.25, 50.75, 4.60, 50.95, 4326)::geography )
+WITH Brussels(Box) AS (
+  SELECT stbox 'SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))' )
 SELECT ICAO24, CallSign, trajectory(Flight), endValue(Flight), length(Flight) / 1000
 FROM Flights, Brussels
-WHERE ST_Intersects(startValue(Flight), Env);
+WHERE ST_Intersects(startValue(Flight)::geometry, Box::geometry);
 
 SELECT COUNT(*) AS Flights, COUNT(DISTINCT ICAO24) AS Aircraft,
   round(SUM(Km)::numeric, 3) AS Km
@@ -133,11 +131,9 @@ SELECT Name, Flights, round(Km::numeric, 1) AS Km FROM CountryTraffic ORDER BY K
 
 DROP TABLE IF EXISTS AirborneCount;
 CREATE TABLE AirborneCount(Aircraft) AS
-WITH Europe(Env) AS (
-  SELECT ST_Transform(ST_Segmentize(Env, 1), 3035) FROM SRID3035 ),
-Flying(Trip) AS (
-  SELECT atGeometry(atTime(Flight, getTime(atSpan(Velocity, floatspan '[50, 400]'))), Env)
-  FROM FlightsEU, Europe
+WITH Flying(Trip) AS (
+  SELECT atTime(Flight, getTime(atSpan(Velocity, floatspan '[50, 400]')) * EuropeTime)
+  FROM FlightsEU
   WHERE atSpan(Velocity, floatspan '[50, 400]') IS NOT NULL )
 SELECT tCount(Trip) FROM Flying WHERE Trip IS NOT NULL;
 

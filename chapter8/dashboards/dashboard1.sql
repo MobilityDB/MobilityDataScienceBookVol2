@@ -29,18 +29,17 @@
 -- flights/flights_dashboards.sql in MobilitySpark, as Sect. "Dashboard 1: Flights Leaving
 -- Brussels" of chapter 8 explains it.
 
-WITH Brussels(BrusselsEnv) AS (
-  SELECT geographyFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(4.25, 50.75, 4.60, 50.95), 4326))) ),
+WITH Brussels(Box) AS (
+  SELECT stboxFromText('SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))') ),
 AscSpan(Span) AS (
   SELECT floatspanFromText('[1, 20]') ),
 TimePeriod(Period) AS (
   SELECT tstzspanFromText('[2026-03-01 00:00:00+00, 2026-03-01 23:59:00+00)') ),
 TargetFlight(ICAO24, CallSign, RestFlight, RestGeoAlt, RestVertRate) AS (
-  SELECT ICAO24, CallSign, atGeometry(atTime(Flight, Period), BrusselsEnv),
+  SELECT ICAO24, CallSign, atStbox(atTime(tgeompoint(Flight), Period), Box),
     atTime(GeoAltitude, Period), atTime(VertRate, Period)
   FROM Flights, TimePeriod, Brussels
-  WHERE atGeometry(atTime(Flight, Period), BrusselsEnv) IS NOT NULL ),
+  WHERE atStbox(atTime(tgeompoint(Flight), Period), Box) IS NOT NULL ),
 FlightAscent(ICAO24, CallSign, RestGeoAlt, AscTrip, RestVertRate) AS (
   SELECT ICAO24, CallSign,
     atTime(RestGeoAlt, getTime(atSpan(RestVertRate, Span))),

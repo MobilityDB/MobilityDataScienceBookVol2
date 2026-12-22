@@ -32,20 +32,25 @@
 -- through its hexadecimal extended WKB, and MEOS projects it with geoTransform, the name
 -- under which MobilitySpark registers the transform of MobilityDB, since Spark owns transform.
 
--- The flights over Europe whose trajectory is a single line, projected to EPSG:3035. The
--- envelope is the area of use of the projection, read as a geography.
+-- The flights over Europe whose trajectory is a single line, projected to EPSG:3035, with the
+-- periods during which each lies over Europe. Europe is the area of use of the projection, the
+-- box of its longitudes and latitudes, against which atStbox restricts each flight read as a
+-- tgeompoint in WGS84 before it is projected.
 DROP TABLE IF EXISTS FlightsEU;
 
 CREATE TABLE FlightsEU USING DELTA AS
-WITH Europe(Env) AS (
-  SELECT geographyFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(-35.58, 24.60, 44.83, 84.73), 4326))) )
-SELECT ICAO24, CallSign, FlightPeriod, geoTransform(tgeompoint(Flight), 3035) AS Flight,
-  Velocity, Heading, VertRate, Alert, GeoAltitude
-FROM Flights, Europe
-WHERE ST_GeometryType(ST_GeomFromEWKB(unhex(asHexEWKB(
-    trajectory(tgeompoint(Flight)))))) = 'ST_LineString' AND
-  eIntersects(Flight, Env);
+WITH Europe(Box) AS (
+  SELECT stboxFromText('SRID=4326;STBOX X((-35.58,24.60),(44.83,84.73))') ),
+Over AS (
+  SELECT ICAO24, CallSign, FlightPeriod, tgeompoint(Flight) AS Flight, Velocity, Heading,
+    VertRate, Alert, GeoAltitude, getTime(atStbox(tgeompoint(Flight), Box)) AS EuropeTime
+  FROM Flights, Europe
+  WHERE ST_GeometryType(ST_GeomFromEWKB(unhex(asHexEWKB(
+    trajectory(tgeompoint(Flight)))))) = 'ST_LineString' )
+SELECT ICAO24, CallSign, FlightPeriod, geoTransform(Flight, 3035) AS Flight, Velocity, Heading,
+  VertRate, Alert, GeoAltitude, EuropeTime
+FROM Over
+WHERE EuropeTime IS NOT NULL;
 
 -- The flights over Europe in three dimensions, in the projection: the position reports of a
 -- flight that FlightsPositions keeps, each at the time of the report, with its geometric altitude
@@ -65,19 +70,16 @@ FROM Instants
 GROUP BY ICAO24, CallSign;
 
 -- The part of these flights over Europe while they fly, above 3,000 meters and at 100 meters
--- per second or more, cut into pieces of ten minutes. Europe is the envelope in the projection,
--- its edges split every degree.
+-- per second or more, cut into pieces of ten minutes. The periods over Europe are those of
+-- FlightsEU.
 DROP TABLE IF EXISTS Airborne3D;
 
 CREATE TABLE Airborne3D USING DELTA AS
-WITH Europe(Env) AS (
-  SELECT geoTransform(segmentize(geometryFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(-35.58, 24.60, 44.83, 84.73), 4326))), 1), 3035) ),
-Airborne AS (
-  SELECT t.ICAO24, t.CallSign, atGeometry(atTime(t.Trip, spansetIntersection(
+WITH Airborne AS (
+  SELECT t.ICAO24, t.CallSign, atTime(t.Trip, spansetIntersection(spansetIntersection(
       getTime(atSpan(f.GeoAltitude, floatspanFromText('[3000, 15000]'))),
-      getTime(atSpan(f.Velocity, floatspanFromText('[100, 400]'))))), Env) AS Trip
-  FROM FlightsEU3D t, FlightsEU f, Europe
+      getTime(atSpan(f.Velocity, floatspanFromText('[100, 400]')))), f.EuropeTime)) AS Trip
+  FROM FlightsEU3D t, FlightsEU f
   WHERE t.ICAO24 = f.ICAO24 AND t.CallSign = f.CallSign AND
     atSpan(f.GeoAltitude, floatspanFromText('[3000, 15000]')) IS NOT NULL AND
     atSpan(f.Velocity, floatspanFromText('[100, 400]')) IS NOT NULL ),

@@ -46,25 +46,21 @@ WHERE ST_Intersects(geometry,
 -- Query 1: the flights over Europe between 8 and 9 o'clock
 DROP TABLE IF EXISTS MorningFlights;
 CREATE TABLE MorningFlights USING DELTA AS
-WITH Europe(Env) AS (
-  SELECT geoTransform(segmentize(geometryFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(-35.58, 24.60, 44.83, 84.73), 4326))), 1), 3035) ),
-TimePeriod(Period) AS (
+WITH TimePeriod(Period) AS (
   SELECT tstzspanFromText('[2026-03-01 08:00:00+00, 2026-03-01 09:00:00+00)') )
-SELECT ICAO24, CallSign, atGeometry(atTime(Flight, Period), Env) AS Trip
-FROM FlightsEU, Europe, TimePeriod
-WHERE atGeometry(atTime(Flight, Period), Env) IS NOT NULL;
+SELECT ICAO24, CallSign, atTime(atTime(Flight, Period), EuropeTime) AS Trip
+FROM FlightsEU, TimePeriod
+WHERE atTime(atTime(Flight, Period), EuropeTime) IS NOT NULL;
 
 -- Query 2: the flights leaving Brussels, their route and the position where they end
 DROP TABLE IF EXISTS BrusselsDepartures;
 CREATE TABLE BrusselsDepartures USING DELTA AS
-WITH Brussels(Env) AS (
-  SELECT geographyFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(4.25, 50.75, 4.60, 50.95), 4326))) )
+WITH Brussels(Box) AS (
+  SELECT stboxFromText('SRID=4326;STBOX X((4.25,50.75),(4.60,50.95))') )
 SELECT ICAO24, CallSign, trajectory(Flight) AS Route, endValue(Flight) AS Destination,
   geoLength(Flight) / 1000 AS Km
 FROM Flights, Brussels
-WHERE geoIntersects(startValue(Flight), Env);
+WHERE geoIntersects(startValue(tgeompoint(Flight)), geometry(Box));
 
 -- Query 3: the flights over each country and the distance they fly there
 DROP TABLE IF EXISTS CountryTraffic;
@@ -80,13 +76,10 @@ GROUP BY c.Name;
 -- while its velocity lies between 50 and 400 m/s
 DROP TABLE IF EXISTS AirborneCount;
 CREATE TABLE AirborneCount USING DELTA AS
-WITH Europe(Env) AS (
-  SELECT geoTransform(segmentize(geometryFromHexEWKB(ST_AsHEXEWKB(ST_SetSRID(
-    ST_PolygonFromEnvelope(-35.58, 24.60, 44.83, 84.73), 4326))), 1), 3035) ),
-Flying(Trip) AS (
-  SELECT atGeometry(atTime(Flight,
-    getTime(atSpan(Velocity, floatspanFromText('[50, 400]')))), Env)
-  FROM FlightsEU, Europe
+WITH Flying(Trip) AS (
+  SELECT atTime(Flight, spansetIntersection(
+    getTime(atSpan(Velocity, floatspanFromText('[50, 400]'))), EuropeTime))
+  FROM FlightsEU
   WHERE atSpan(Velocity, floatspanFromText('[50, 400]')) IS NOT NULL )
 SELECT tCount(Trip) AS Aircraft
 FROM Flying
