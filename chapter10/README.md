@@ -20,7 +20,12 @@ The chapter follows the main branch of MobilityLakehouse:
 
     git clone https://github.com/MobilityDB/MobilityLakehouse.git
     MobilityLakehouse/benchmark/ingest/fetch_dma.sh 2026-01-01 2026-01-31
-    MobilityLakehouse/benchmark/reproduce.sh 2026-01-01 2026-01-31
+    OBJECT_STORE=rustfs MobilityLakehouse/benchmark/reproduce.sh 2026-01-01 2026-01-31
+
+`OBJECT_STORE=rustfs` keeps the tables of the Iceberg and DuckLake catalogs in
+[RustFS](https://github.com/rustfs/rustfs), the object store of the chapter.
+The speedups through Iceberg (1.7) and DuckLake (2.5) come from the runs published in
+`benchmark/results/ijgi-2026` of MobilityLakehouse, taken over MinIO.
 
 The run directory it writes, `data/stage/planar/2026-01-01_2026-02-01` of the checkout, holds the
 layout `L0` and the daily layouts such as `L3`; the scripts of this directory read it as
