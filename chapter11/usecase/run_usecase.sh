@@ -25,7 +25,7 @@
 # Run the use case of chapter 11 from end to end in the AIS database of the book (the database
 # named by PGDATABASE, PGHOST, ...), which holds the AIS day built by ais/build.sh and the tables
 # of chapter 5 (Bathymetry, WaveHeight, NaturalAreas) and of load_context.sh. The code of the
-# thesis is cloned into $DATA/FoundationModel at commit 2490c45, and run_model.py downloads the
+# thesis is cloned into $DATA/MobilityFoundationModel at commit 2490c45, and run_model.py downloads the
 # checkpoint of its main model, ablation_ffn_0710_best.pt of the Hugging Face model repository
 # nhungoc1508/tfm, unless CHECKPOINT names a local copy. SAMPLE keeps that share of the gaps, in percent (100 by default), and EMBED=0 skips
 # the embedding of the descriptions, which needs a Hugging Face token with access to EmbeddingGemma
@@ -37,10 +37,10 @@ set -e
 DATA=${DATA:-$PWD/data}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PSQL="psql -X -v ON_ERROR_STOP=1"
-export THESIS=$DATA/FoundationModel
+export THESIS=$DATA/MobilityFoundationModel
 
 if [ ! -d "$THESIS" ]; then
-  git clone -q https://github.com/MobilityDB/FoundationModel "$THESIS"
+  git clone -q https://github.com/MobilityDB/MobilityFoundationModel "$THESIS"
 fi
 git -C "$THESIS" checkout -q 2490c45
 
