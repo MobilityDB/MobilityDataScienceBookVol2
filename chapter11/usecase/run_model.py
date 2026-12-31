@@ -25,7 +25,7 @@
 reconstructions into ReconstructedLonLat(Model, Task, GapId, PointIdx, Lon, Lat).
 
 The model is the class TrajectoryMaskedAutoEncoder of the thesis (models/model.py of THESIS, a
-checkout of commit 2490c45 of MobilityDB/FoundationModel), loaded strictly, so that every weight of
+checkout of commit 2490c45 of MobilityDB/MobilityFoundationModel), loaded strictly, so that every weight of
 the model comes from the checkpoint and every weight of the checkpoint is used. The checkpoint is
 the main model of the thesis, ablation_ffn_0710_best.pt of the Hugging Face model repository
 nhungoc1508/tfm, which hf_hub_download fetches once and keeps in the cache of huggingface_hub; the
@@ -47,7 +47,7 @@ The domain is maritime (1). Two models are run: 'crossdomain' uses every channel
 learned tokens [KIN_UNK] and [NO_SEM], so that it reconstructs from positions and times only.
 When PointEmbedding is empty, since embed.py has not been run, only 'coordinates' is run.
 
-    THESIS=<checkout of MobilityDB/FoundationModel at 2490c45> python run_model.py
+    THESIS=<checkout of MobilityDB/MobilityFoundationModel at 2490c45> python run_model.py
 """
 import math
 import os

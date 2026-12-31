@@ -34,7 +34,7 @@ stretches, the median and the mean over the stretches of the mean haversine erro
 the hidden minutes, in meters, and the share of stretches in which the curve is more accurate than
 the segment.
 
-    THESIS=<checkout of MobilityDB/FoundationModel at 2490c45> python3 synthetic_gaps.py
+    THESIS=<checkout of MobilityDB/MobilityFoundationModel at 2490c45> python3 synthetic_gaps.py
 
 The database is the one named by the PostgreSQL environment variables (PGDATABASE, PGHOST, ...), and
 the model is the main model of the thesis, ablation_ffn_0710_best.pt of the Hugging Face model
